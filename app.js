@@ -6,7 +6,7 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
   };
-  const state = { q: "", level: 0 };
+  const state = { q: "", level: 0, open: new Set() };
 
   // Ordre : niveau, puis chapitres déjà vus avant ceux à venir (tri stable)
   C.categories.forEach(cat => cat.chapters.sort((a, b) => (a.level - b.level) || ((a.upcoming ? 1 : 0) - (b.upcoming ? 1 : 0))));
@@ -115,40 +115,37 @@
     </div>`;
   }
 
+  function accItem(cat, ch, n) {
+    const open = state.open.has(ch.id);
+    return `<section class="acc ${open ? "open" : ""} ${ch.upcoming ? "soon" : ""}" id="${ch.id}" style="--cc:${cat.color}">
+      <button class="acc-head" data-toggle="${ch.id}" aria-expanded="${open}">
+        <span class="idx-n">${n}</span>
+        <span class="idx-body"><b>${ch.title}</b><small>${ch.summary}</small></span>
+        ${ch.upcoming ? `<span class="badge soon">Pas encore vu</span>` : ""}
+        <span class="chev">⌄</span>
+      </button>
+      <div class="acc-body">${open ? accBody(ch) : ""}</div>
+    </section>`;
+  }
+  const accBody = (ch) => `<div class="cards">${ch.cards.map(renderCard).join("")}</div>
+    <button class="acc-close" data-toggle="${ch.id}">Refermer ⌃</button>`;
+
   function viewIndex(cat) {
     const levelChips = [0, 1, 2, 3].map(l =>
       `<button class="chip ${state.level === l ? "on" : ""}" data-level="${l}">${l ? dots(l) + " " + LEVELS[l] : "Tous"}</button>`).join("");
-    const last = store.get("last-" + cat.id, null);
-    const lastInfo = last && chIndex[last];
     let html = "", lvl = 0;
     cat.chapters.forEach((ch, i) => {
       if (state.level && ch.level !== state.level) return;
-      if (ch.level !== lvl) { if (lvl) html += `</div>`; html += `<h3 class="idx-level">${dots(ch.level)} ${LEVELS[ch.level]}</h3><div class="idx-grid">`; lvl = ch.level; }
-      html += `<a class="idx-tile ${ch.upcoming ? "soon" : ""}" href="#/c/${cat.id}/${ch.id}" style="--cc:${cat.color}">
-        <span class="idx-n">${i + 1}</span>
-        <span class="idx-body"><b>${ch.title}</b><small>${ch.summary}</small>${ch.upcoming ? `<span class="badge soon">Pas encore vu</span>` : ""}</span>
-      </a>`;
+      if (ch.level !== lvl) { html += `<h3 class="idx-level">${dots(ch.level)} ${LEVELS[ch.level]}</h3>`; lvl = ch.level; }
+      html += accItem(cat, ch, i + 1);
     });
-    if (lvl) html += `</div>`;
+    const anyOpen = cat.chapters.some(c => state.open.has(c.id));
     return `<div class="cat-head" style="--cc:${cat.color}">
         <span class="cat-icon">${cat.icon}</span>
         <div><h1>${cat.title}</h1><p>${cat.chapters.length} chapitres · ${cat.desc}</p></div>
       </div>
-      ${lastInfo && lastInfo.cat.id === cat.id ? `<a class="resume" href="#/c/${cat.id}/${last}" style="--cc:${cat.color}">↻ Reprendre : <b>${lastInfo.ch.title}</b></a>` : ""}
-      <div class="filters">${levelChips}</div>
-      ${html || `<div class="empty">Aucun chapitre à ce niveau.</div>`}`;
-  }
-
-  function viewChapter(cat, ch) {
-    const i = cat.chapters.indexOf(ch);
-    const prev = cat.chapters[i - 1], next = cat.chapters[i + 1];
-    store.set("last-" + cat.id, ch.id);
-    const navBtn = (c, dir) => c
-      ? `<a class="pn ${dir}" href="#/c/${cat.id}/${c.id}"><small>${dir === "prev" ? "← Précédent" : "Suivant →"}</small><b>${c.title}</b></a>`
-      : `<span class="pn empty-pn"></span>`;
-    return `<div class="crumb"><a href="#/c/${cat.id}">${cat.icon} ${cat.title}</a><span>›</span>Chapitre ${i + 1} / ${cat.chapters.length}</div>
-      ${renderChapter(ch, i + 1)}
-      <nav class="prevnext">${navBtn(prev, "prev")}${navBtn(next, "next")}</nav>`;
+      <div class="filters">${levelChips}${anyOpen ? `<button class="chip clear" data-closeall>Tout refermer</button>` : ""}</div>
+      <div class="acc-list">${html || `<div class="empty">Aucun chapitre à ce niveau.</div>`}</div>`;
   }
 
   function viewSearch() {
@@ -190,7 +187,7 @@
     $("#menuBtn").style.visibility = cat ? "" : "hidden";
     if (!cat) { $("#sidebar").innerHTML = ""; $("#layout").classList.add("no-side"); return; }
     $("#layout").classList.remove("no-side");
-    let html = `<a class="side-title" href="#/c/${cat.id}">${cat.icon} ${cat.title} <small>sommaire</small></a>`, last = 0;
+    let html = `<a class="side-title" href="#/c/${cat.id}">${cat.icon} ${cat.title} </a>`, last = 0;
     cat.chapters.forEach((ch, i) => {
       if (ch.level !== last) { html += `<div class="side-level">${dots(ch.level)} ${LEVELS[ch.level]}</div>`; last = ch.level; }
       html += `<a class="side-link ${ch.upcoming ? "soon" : ""}" href="#/c/${cat.id}/${ch.id}" data-ch="${ch.id}"><span class="side-n">${i + 1}</span>${ch.title}</a>`;
@@ -199,36 +196,79 @@
   }
 
   /* ── Router ── */
-  let current = null; // { cat, ch }
+  let currentCat = null;
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-    let html, cat = null, ch = null, active = null;
-    current = null;
+    let html, cat = null, active = null, target = null;
     if (state.q) {
       html = viewSearch();
     } else if (parts[0] === "erreurs") {
       html = viewMistakes(); active = "erreurs";
     } else if (parts[0] === "c" && (cat = C.categories.find(c => c.id === parts[1]))) {
       active = cat.id;
-      ch = parts[2] && cat.chapters.find(c => c.id === parts[2]);
-      if (ch) { html = viewChapter(cat, ch); current = { cat, ch }; }
-      else html = viewIndex(cat);
+      const ch = parts[2] && cat.chapters.find(c => c.id === parts[2]);
+      if (ch) { state.open = new Set([ch.id]); target = ch.id; if (state.level && ch.level !== state.level) state.level = 0; }
+      html = viewIndex(cat);
     } else {
       html = viewHome();
     }
+    currentCat = cat;
     renderTabs(active);
     renderSidebar(state.q ? null : cat);
-    document.querySelectorAll(".side-link").forEach(a => a.classList.toggle("on", !!ch && a.dataset.ch === ch.id));
-    const on = document.querySelector(".side-link.on");
-    if (on) on.scrollIntoView({ block: "nearest" });
     $("#view").innerHTML = html;
+    syncSidebar();
     document.body.classList.remove("nav-open");
-    if (!state.keepScroll) window.scrollTo({ top: 0, behavior: "instant" });
+    if (target) requestAnimationFrame(() => scrollToCh(target));
+    else if (!state.keepScroll) window.scrollTo({ top: 0, behavior: "instant" });
     state.keepScroll = false;
+  }
+  function scrollToCh(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - $(".topbar").offsetHeight - 8;
+    window.scrollTo({ top, behavior: "instant" });
+  }
+  function syncSidebar() {
+    document.querySelectorAll(".side-link").forEach(a => a.classList.toggle("on", state.open.has(a.dataset.ch)));
+  }
+  function toggle(id) {
+    const el = document.getElementById(id);
+    if (!el || !currentCat) return;
+    const ch = chIndex[id].ch;
+    if (state.open.has(id)) {
+      state.open.delete(id);
+      el.classList.remove("open");
+      el.querySelector(".acc-head").setAttribute("aria-expanded", "false");
+      el.querySelector(".acc-body").innerHTML = "";
+      // si le titre est passé au-dessus de l'écran, on le ramène en vue
+      if (el.getBoundingClientRect().top < $(".topbar").offsetHeight) scrollToCh(id);
+      history.replaceState(null, "", `#/c/${currentCat.id}`);
+    } else {
+      state.open.add(id);
+      el.classList.add("open");
+      el.querySelector(".acc-head").setAttribute("aria-expanded", "true");
+      el.querySelector(".acc-body").innerHTML = accBody(ch);
+      scrollToCh(id);
+      history.replaceState(null, "", `#/c/${currentCat.id}/${id}`);
+    }
+    syncSidebar();
+    const f = document.querySelector(".filters");
+    if (f) {
+      const has = !!f.querySelector("[data-closeall]"), any = currentCat.chapters.some(c => state.open.has(c.id));
+      if (any && !has) f.insertAdjacentHTML("beforeend", `<button class="chip clear" data-closeall>Tout refermer</button>`);
+      if (!any && has) f.querySelector("[data-closeall]").remove();
+    }
   }
 
   /* ── Événements ── */
   $("#view").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-toggle]");
+    if (t) { toggle(t.dataset.toggle); return; }
+    if (e.target.closest("[data-closeall]")) {
+      currentCat.chapters.forEach(c => state.open.delete(c.id));
+      history.replaceState(null, "", `#/c/${currentCat.id}`);
+      state.keepScroll = false; route(); return;
+    }
     const chip = e.target.closest("[data-level]");
     if (chip) { state.level = +chip.dataset.level; state.keepScroll = true; route(); }
   });
@@ -262,10 +302,17 @@
       return;
     }
     if (e.key === "/") { e.preventDefault(); $("#search").focus(); return; }
-    if (!current) return;
-    const list = current.cat.chapters, i = list.indexOf(current.ch);
-    if (e.key === "ArrowLeft" && list[i - 1]) location.hash = `#/c/${current.cat.id}/${list[i - 1].id}`;
-    if (e.key === "ArrowRight" && list[i + 1]) location.hash = `#/c/${current.cat.id}/${list[i + 1].id}`;
+  });
+
+  $("#sidebar").addEventListener("click", (e) => {
+    const a = e.target.closest(".side-link");
+    if (!a || !currentCat || state.q) return;
+    e.preventDefault();
+    const id = a.dataset.ch;
+    if (!document.getElementById(id)) { state.level = 0; state.open.add(id); state.keepScroll = true; route(); requestAnimationFrame(() => scrollToCh(id)); }
+    else if (!state.open.has(id)) toggle(id);
+    else { scrollToCh(id); history.replaceState(null, "", `#/c/${currentCat.id}/${id}`); }
+    document.body.classList.remove("nav-open");
   });
 
   $("#menuBtn").addEventListener("click", () => document.body.classList.toggle("nav-open"));
