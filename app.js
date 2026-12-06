@@ -23,6 +23,19 @@
     const re = new RegExp(`(${escRe(state.q)})`, "gi");
     return String(html).replace(/(^|>)([^<]*)/g, (m, a, b) => a + b.replace(re, "<mark>$1</mark>"));
   }
+  // Section d'Obi à partir des leçons (« L17 », « S7 »…)
+  const SECTION_OF = [[6, 1], [11, 3], [15, 4], [19, 5], [23, 6], [24, 7], [31, 8], [36, 9], [39, 10]];
+  function srcLabel(src) {
+    const secs = new Set();
+    (src.match(/[LS]\d+/g) || []).forEach(t => {
+      const n = +t.slice(1);
+      if (t[0] === "S") secs.add(n);
+      else { const f = SECTION_OF.find(([max]) => n <= max); if (f) secs.add(f[1]); }
+    });
+    const lessons = src.split("·").map(x => x.trim()).filter(x => x[0] === "L").join(", ");
+    const s = [...secs].sort((a, b) => a - b);
+    return (s.length ? `Section ${s.join(", ")}` : "") + (lessons ? ` · ${lessons}` : "");
+  }
   const dots = (l) => `<span class="lvl lvl-${l}" title="${LEVELS[l]}">${"●".repeat(l)}${"○".repeat(3 - l)}</span>`;
   function textOf(obj) {
     let t = "";
@@ -85,7 +98,7 @@
           <h2><a href="#/c/${info.cat.id}/${ch.id}">${hl(ch.title)}</a> ${ch.upcoming ? `<span class="badge soon">Pas encore vu</span>` : ""}</h2>
           <p class="ch-sum">${hl(ch.summary)}</p>
         </div>
-        <div class="ch-meta">${dots(ch.level)}${showCat ? `<span class="ch-cat">${info.cat.title}</span>` : ""}<span class="ch-src">Obi ${ch.src}</span></div>
+        <div class="ch-meta">${dots(ch.level)}${showCat ? `<span class="ch-cat">${info.cat.title}</span>` : ""}<span class="ch-src">${srcLabel(ch.src)}</span></div>
       </header>
       <div class="cards">${(cards || ch.cards).map(renderCard).join("")}</div>
     </section>`;
@@ -120,7 +133,8 @@
     return `<section class="acc ${open ? "open" : ""} ${ch.upcoming ? "soon" : ""}" id="${ch.id}" style="--cc:${cat.color}">
       <button class="acc-head" data-toggle="${ch.id}" aria-expanded="${open}">
         <span class="idx-n">${n}</span>
-        <span class="idx-body"><b>${ch.title}</b><small>${ch.summary}</small></span>
+        <span class="idx-body"><b>${ch.title}</b><small>${ch.summary}</small><span class="src-m">${srcLabel(ch.src)}</span></span>
+        <span class="src">${srcLabel(ch.src)}</span>
         ${ch.upcoming ? `<span class="badge soon">Pas encore vu</span>` : ""}
         <span class="chev">⌄</span>
       </button>
