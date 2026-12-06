@@ -1040,60 +1040,6 @@ window.COURSE = {
           ]
         }
       ]
-    },
-
-    /* ═════════════════════════ ÉCRITURE & PRONONCIATION ═════════════════════════ */
-    {
-      id: "ecriture", title: "Écriture et prononciation", icon: "字", color: "var(--c-kanji)",
-      desc: "Kanji, kana, lectures, sons et rythme.",
-      chapters: [
-        {
-          id: "e-ecritures", level: 1, src: "L5", title: "Les 3 écritures",
-          summary: "Kanji = sens, hiragana = grammaire, katakana = mots étrangers.",
-          cards: [
-            { title: "Qui fait quoi", blocks: [
-              { type: "table", head: ["Écriture", "Rôle", "Exemple"], rows: [
-                ["Kanji", "Le sens", "食, 日本, 学生"],
-                ["Hiragana", "Particules, terminaisons", "は, が, ます"],
-                ["Katakana", "Mots étrangers", "テレビ, コーヒー"]
-              ]},
-              { type: "list", items: [
-                "<b>Okurigana</b> : hiragana après le kanji (食べる → 食べない).",
-                "<b>Furigana</b> : petits kana pour lire un kanji."
-              ]}
-            ]}
-          ]
-        },
-        {
-          id: "e-lectures", level: 2, src: "L5", title: "On'yomi et kun'yomi",
-          summary: "Lecture chinoise dans les composés, japonaise seule.",
-          cards: [
-            { title: "Les deux lectures", blocks: [
-              { type: "table", head: ["", "Quand", "人", "日"], rows: [
-                ["音読み on", "composés", "ジン, ニン", "ニチ, ニ"],
-                ["訓読み kun", "seul, + hiragana", "ひと", "ひ"]
-              ]},
-              { type: "ex", items: [["日本人 · 三人 · あの人", "nihonjin · sannin · ano hito"]] }
-            ]}
-          ]
-        },
-        {
-          id: "e-prononciation", level: 1, src: "S7", title: "La prononciation",
-          summary: "Mores, voyelles longues, っ, accent de hauteur.",
-          cards: [
-            { title: "Les bases", blocks: [
-              { type: "table", head: ["Point", "Règle", "Exemples"], rows: [
-                ["More", "1 kana = 1 temps", "に・ほ・ん (3) · コ・ー・ヒ・ー (4)"],
-                ["Voyelle longue", "2 temps, change le sens", "おばさん / おばあさん"],
-                ["っ", "Pause, consonne doublée", "きて / きって"],
-                ["Voyelles muettes", "i, u avalés", "です → des"],
-                ["Accent de hauteur", "Monte / descend", "箸 / 橋"]
-              ]},
-              { type: "tip", text: "Clavier AZERTY en saisie japonaise : ー = touche -." }
-            ]}
-          ]
-        }
-      ]
     }
   ],
 

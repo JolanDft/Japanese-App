@@ -42,18 +42,39 @@
       case "trap": return `<div class="note trap"><span>⚠️</span><div>${hl(b.text)}</div></div>`;
       case "tip": return `<div class="note tip"><span>💡</span><div>${hl(b.text)}</div></div>`;
       case "list": return `<ul>${b.items.map(i => `<li>${hl(i)}</li>`).join("")}</ul>`;
-      case "table":
-        return `<div class="tbl-wrap"><table>
-          ${b.head ? `<thead><tr>${b.head.map(h => `<th>${hl(h)}</th>`).join("")}</tr></thead>` : ""}
-          <tbody>${b.rows.map(r => `<tr>${r.map(c => `<td>${hl(c)}</td>`).join("")}</tr>`).join("")}</tbody>
-        </table></div>`;
+      case "table": return renderTable(b);
       case "ex":
         return `<div class="ex">${b.items.map(([jp, fr]) =>
           `<div class="ex-row"><span class="ex-jp">${hl(jp)}</span><span class="ex-fr">${hl(fr)}</span></div>`).join("")}</div>`;
       default: return "";
     }
   }
-  const renderCard = (c) => `<article class="card"><h4>${hl(c.title)}</h4>${c.blocks.map(renderBlock).join("")}</article>`;
+  /* Tableaux : jamais de défilement horizontal.
+     - beaucoup de colonnes (≥ 7) → tuiles qui passent à la ligne
+     - 4 colonnes ou plus → carte pleine largeur, et sur mobile chaque ligne devient un bloc */
+  function renderTable(b) {
+    const cols = b.head ? b.head.length : b.rows[0].length;
+    if (b.head && cols >= 7) {
+      const labelled = b.rows.length > 1;
+      const start = labelled ? 1 : 0;
+      let tiles = "";
+      for (let j = start; j < cols; j++) {
+        const vals = b.rows.map(r => labelled
+          ? `<div class="tile-line"><span class="tile-lab">${hl(r[0])}</span><span>${hl(r[j])}</span></div>`
+          : `<div class="tile-val">${hl(r[j])}</div>`).join("");
+        tiles += `<div class="tile ${labelled ? "multi" : ""}"><div class="tile-head">${hl(b.head[j])}</div>${vals}</div>`;
+      }
+      return `<div class="tiles">${tiles}</div>`;
+    }
+    const stack = cols >= 4 ? "stack" : "";
+    return `<div class="tbl-wrap"><table class="${stack}">
+      ${b.head ? `<thead><tr>${b.head.map(h => `<th>${hl(h)}</th>`).join("")}</tr></thead>` : ""}
+      <tbody>${b.rows.map(r => `<tr>${r.map((c, j) =>
+        `<td data-label="${b.head ? strip(b.head[j]) : ""}" class="${c === "" ? "blank" : ""}">${hl(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+    </table></div>`;
+  }
+  const isWide = (c) => c.blocks.some(b => b.type === "table" && (b.head ? b.head.length : b.rows[0].length) >= 4);
+  const renderCard = (c) => `<article class="card ${isWide(c) ? "wide" : ""}"><h4>${hl(c.title)}</h4>${c.blocks.map(renderBlock).join("")}</article>`;
 
   function renderChapter(ch, n, cards, showCat) {
     const info = chIndex[ch.id];
@@ -90,11 +111,6 @@
           <div><h3>Mes erreurs fréquentes</h3><p>Les réflexes à casser, tirés de tes tests.</p>
           <span class="cat-count">${C.mistakes.length} erreurs</span></div>
         </a>
-      </div>
-      <div class="howto">
-        <div><b>●○○ ●●○ ●●●</b> niveau du chapitre</div>
-        <div><b>👁</b> masque les traductions pour te tester</div>
-        <div><b>⚠️</b> pièges · <b>💡</b> astuces</div>
       </div>
     </div>`;
   }

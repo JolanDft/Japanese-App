@@ -4,7 +4,7 @@ Fiches de révision du Bootcamp N5 d'Obi Senpai, étoffées : courtes, ordonnée
 
 ## Fonctionnalités
 
-- Organisation par thème : Grammaire, Conjugaison, Vocabulaire, Écriture et prononciation
+- Organisation par thème : Grammaire, Conjugaison, Vocabulaire
 - Dans chaque thème, chapitres classés du plus simple au plus difficile (●○○ Bases · ●●○ Intermédiaire · ●●● Avancé)
 - Filtre par niveau
 - Recherche plein texte (japonais ou français)
