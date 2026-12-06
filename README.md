@@ -4,8 +4,9 @@ Fiches de révision du Bootcamp N5 d'Obi Senpai, étoffées : courtes, ordonnée
 
 ## Fonctionnalités
 
-- Navigation par section et par leçon (barre latérale)
-- Filtres : Grammaire, Conjugaison, Vocabulaire, Kanji, Prononciation
+- Organisation par thème : Grammaire, Conjugaison, Vocabulaire, Écriture et prononciation
+- Dans chaque thème, chapitres classés du plus simple au plus difficile (●○○ Bases · ●●○ Intermédiaire · ●●● Avancé)
+- Filtre par niveau
 - Recherche plein texte (japonais ou français)
 - 👁 Mode révision : traductions floutées, un clic pour révéler
 - ⚠️ Mes erreurs fréquentes, tirées des tests
@@ -13,10 +14,14 @@ Fiches de révision du Bootcamp N5 d'Obi Senpai, étoffées : courtes, ordonnée
 
 ## Modifier le contenu
 
-Tout le contenu est dans `data/n5.js`. Chaque leçon est faite de cartes :
+Tout le contenu est dans `data/cours.js` : thèmes → chapitres → cartes.
+
+Chapitre : `{ id, title, summary, level: 1|2|3, src: "L17", upcoming: true, cards }`
+
+Carte :
 
 ```js
-{ title: "Titre", tag: "gram", blocks: [
+{ title: "Titre", blocks: [
   { type: "p", text: "Texte court" },
   { type: "rule", text: "Formule encadrée" },
   { type: "table", head: ["A", "B"], rows: [["…", "…"]] },
@@ -26,6 +31,6 @@ Tout le contenu est dans `data/n5.js`. Chaque leçon est faite de cartes :
 ]}
 ```
 
-Statut d'une section : `validated`, `current` ou `upcoming`.
+`upcoming: true` affiche « Pas encore vu » sur un chapitre.
 
 Site statique, sans build : il est servi tel quel par GitHub Pages.

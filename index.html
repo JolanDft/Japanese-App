@@ -12,37 +12,28 @@
 </head>
 <body>
   <header class="topbar">
-    <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">☰</button>
-    <a class="brand" href="#/">
-      <span class="brand-mark">日</span>
-      <span class="brand-text">Carnet <small>N5 · Obi Senpai</small></span>
-    </a>
-    <div class="search">
-      <input id="search" type="search" placeholder="Rechercher (ex. ている, durée, 会う)…" autocomplete="off">
+    <div class="topbar-row">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Chapitres">☰</button>
+      <a class="brand" href="#/">
+        <span class="brand-mark">日</span>
+        <span class="brand-text">Carnet de japonais</span>
+      </a>
+      <div class="search">
+        <input id="search" type="search" placeholder="Rechercher : ている, durée, 会う…" autocomplete="off">
+      </div>
+      <button class="icon-btn" id="hideBtn" title="Mode révision : masquer les traductions">👁</button>
+      <button class="icon-btn" id="themeBtn" title="Thème clair / sombre">◐</button>
     </div>
-    <button class="icon-btn" id="hideBtn" title="Masquer les traductions (mode révision)">👁</button>
-    <button class="icon-btn" id="themeBtn" title="Thème clair / sombre">◐</button>
+    <nav class="tabs" id="tabs"></nav>
   </header>
 
-  <div class="layout">
-    <aside class="sidebar" id="sidebar">
-      <nav>
-        <a href="#/" class="nav-link" data-route="home">🏠 Accueil</a>
-        <a href="#/erreurs" class="nav-link" data-route="erreurs">⚠️ Mes erreurs fréquentes</a>
-        <div class="nav-title">Sections</div>
-        <div id="navSections"></div>
-      </nav>
-    </aside>
-
-    <main class="main">
-      <div class="filters" id="filters"></div>
-      <div id="view"></div>
-    </main>
+  <div class="layout" id="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main" id="view"></main>
   </div>
-
   <div class="backdrop" id="backdrop"></div>
 
-  <script src="data/n5.js"></script>
+  <script src="data/cours.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

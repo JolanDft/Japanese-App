@@ -1,65 +1,46 @@
 (() => {
   const C = window.COURSE;
-  const TAGS = {
-    gram:  { label: "Grammaire",     color: "var(--t-gram)" },
-    conj:  { label: "Conjugaison",   color: "var(--t-conj)" },
-    vocab: { label: "Vocabulaire",   color: "var(--t-vocab)" },
-    kanji: { label: "Kanji",         color: "var(--t-kanji)" },
-    pron:  { label: "Prononciation", color: "var(--t-pron)" }
-  };
-  const STATUS = { validated: "Validée", current: "En cours", upcoming: "À venir" };
-
+  const LEVELS = { 1: "Bases", 2: "Intermédiaire", 3: "Avancé" };
   const $ = (s) => document.querySelector(s);
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
   };
+  const state = { q: "", level: 0 };
 
-  const state = {
-    tags: new Set(store.get("tags", [])),
-    q: ""
-  };
+  // Ordre : niveau, puis chapitres déjà vus avant ceux à venir (tri stable)
+  C.categories.forEach(cat => cat.chapters.sort((a, b) => (a.level - b.level) || ((a.upcoming ? 1 : 0) - (b.upcoming ? 1 : 0))));
 
-  // Index lessons
-  const lessonIndex = {};
-  C.sections.forEach(s => s.lessons.forEach(l => { lessonIndex[l.id] = { lesson: l, section: s }; }));
+  // Index des chapitres
+  const chIndex = {};
+  C.categories.forEach(cat => cat.chapters.forEach((ch, i) => { chIndex[ch.id] = { ch, cat, n: i + 1 }; }));
 
   /* ── Helpers ── */
   const strip = (h) => String(h).replace(/<[^>]+>/g, "");
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   function hl(html) {
     if (!state.q) return html;
-    const re = new RegExp(`(${esc(state.q)})`, "gi");
-    // highlight only text outside tags
-    return html.replace(/(^|>)([^<]*)/g, (m, a, b) => a + b.replace(re, "<mark>$1</mark>"));
+    const re = new RegExp(`(${escRe(state.q)})`, "gi");
+    return String(html).replace(/(^|>)([^<]*)/g, (m, a, b) => a + b.replace(re, "<mark>$1</mark>"));
   }
-  function cardText(card) {
-    let t = card.title + " ";
-    card.blocks.forEach(b => {
-      if (b.text) t += b.text + " ";
-      if (b.items) t += b.items.flat().join(" ") + " ";
-      if (b.head) t += b.head.join(" ") + " ";
-      if (b.rows) t += b.rows.flat().join(" ") + " ";
-    });
+  const dots = (l) => `<span class="lvl lvl-${l}" title="${LEVELS[l]}">${"●".repeat(l)}${"○".repeat(3 - l)}</span>`;
+  function textOf(obj) {
+    let t = "";
+    (function walk(o) {
+      if (typeof o === "string") t += " " + o;
+      else if (Array.isArray(o)) o.forEach(walk);
+      else if (o && typeof o === "object") Object.values(o).forEach(walk);
+    })(obj);
     return strip(t).toLowerCase();
   }
-  function cardMatches(card, lesson, section) {
-    if (state.tags.size && !state.tags.has(card.tag)) return false;
-    if (state.q) {
-      const q = state.q.toLowerCase();
-      const meta = (lesson.title + " " + lesson.num + " " + section.title).toLowerCase();
-      if (!cardText(card).includes(q) && !meta.includes(q)) return false;
-    }
-    return true;
-  }
 
-  /* ── Render blocks ── */
+  /* ── Blocs ── */
   function renderBlock(b) {
     switch (b.type) {
       case "p": return `<p>${hl(b.text)}</p>`;
       case "rule": return `<div class="rule">${hl(b.text)}</div>`;
-      case "trap": return `<div class="note trap">⚠️ ${hl(b.text)}</div>`;
-      case "tip": return `<div class="note tip">💡 ${hl(b.text)}</div>`;
+      case "trap": return `<div class="note trap"><span>⚠️</span><div>${hl(b.text)}</div></div>`;
+      case "tip": return `<div class="note tip"><span>💡</span><div>${hl(b.text)}</div></div>`;
       case "list": return `<ul>${b.items.map(i => `<li>${hl(i)}</li>`).join("")}</ul>`;
       case "table":
         return `<div class="tbl-wrap"><table>
@@ -72,153 +53,173 @@
       default: return "";
     }
   }
-  function renderCard(c) {
-    const t = TAGS[c.tag];
-    return `<article class="card t-${c.tag}">
-      <div class="card-head"><h4>${hl(c.title)}</h4><span class="tag">${t.label}</span></div>
-      ${c.blocks.map(renderBlock).join("")}
-    </article>`;
-  }
-  function renderLesson(l, s, cards) {
-    return `<section class="lesson" id="${l.id}">
-      <div class="lesson-head"><span class="num">${l.num}</span><h3>${hl(l.title)}</h3></div>
-      <div class="cards">${cards.map(renderCard).join("")}</div>
+  const renderCard = (c) => `<article class="card"><h4>${hl(c.title)}</h4>${c.blocks.map(renderBlock).join("")}</article>`;
+
+  function renderChapter(ch, n, cards, showCat) {
+    const info = chIndex[ch.id];
+    return `<section class="chapter" id="${ch.id}">
+      <header class="ch-head">
+        <span class="ch-num" style="--cc:${info.cat.color}">${n}</span>
+        <div class="ch-titles">
+          <h2>${hl(ch.title)} ${ch.upcoming ? `<span class="badge soon">Pas encore vu</span>` : ""}</h2>
+          <p class="ch-sum">${hl(ch.summary)}</p>
+        </div>
+        <div class="ch-meta">${dots(ch.level)}${showCat ? `<span class="ch-cat">${info.cat.title}</span>` : ""}<span class="ch-src">Obi ${ch.src}</span></div>
+      </header>
+      <div class="cards">${(cards || ch.cards).map(renderCard).join("")}</div>
     </section>`;
   }
-  function sectionHead(s) {
-    return `<div class="section-head">
-      <span class="sec-label">${C.level} · Section ${s.num}</span>
-      <h2>${s.title}</h2>
-      <span class="badge ${s.status}">${STATUS[s.status]}${s.validated ? " · " + s.validated : ""}</span>
+
+  /* ── Vues ── */
+  function viewHome() {
+    const total = C.categories.reduce((a, c) => a + c.chapters.length, 0);
+    return `<div class="home">
+      <div class="hero">
+        <h1>日本語 · Carnet de cours</h1>
+        <p>${total} chapitres classés par thème, du plus simple au plus difficile.</p>
+      </div>
+      <div class="cat-grid">
+        ${C.categories.map(cat => `
+          <a class="cat-card" href="#/c/${cat.id}" style="--cc:${cat.color}">
+            <span class="cat-icon">${cat.icon}</span>
+            <div><h3>${cat.title}</h3><p>${cat.desc}</p>
+            <span class="cat-count">${cat.chapters.length} chapitres</span></div>
+          </a>`).join("")}
+        <a class="cat-card" href="#/erreurs" style="--cc:var(--accent)">
+          <span class="cat-icon">⚠</span>
+          <div><h3>Mes erreurs fréquentes</h3><p>Les réflexes à casser, tirés de tes tests.</p>
+          <span class="cat-count">${C.mistakes.length} erreurs</span></div>
+        </a>
+      </div>
+      <div class="howto">
+        <div><b>●○○ ●●○ ●●●</b> niveau du chapitre</div>
+        <div><b>👁</b> masque les traductions pour te tester</div>
+        <div><b>⚠️</b> pièges · <b>💡</b> astuces</div>
+      </div>
     </div>`;
   }
 
-  /* ── Views ── */
-  function viewStream(sections) {
-    let html = "", count = 0;
-    sections.forEach(s => {
-      let secHtml = "";
-      s.lessons.forEach(l => {
-        const cards = l.cards.filter(c => cardMatches(c, l, s));
-        if (cards.length) { secHtml += renderLesson(l, s, cards); count += cards.length; }
-      });
-      if (secHtml) html += sectionHead(s) + secHtml;
-    });
-    return count ? html : `<div class="empty">Aucune fiche ne correspond. Essaie un autre filtre.</div>`;
+  function viewCategory(cat) {
+    const chapters = cat.chapters.map((ch, i) => ({ ch, n: i + 1 }))
+      .filter(({ ch }) => !state.level || ch.level === state.level);
+    const levelChips = [0, 1, 2, 3].map(l =>
+      `<button class="chip ${state.level === l ? "on" : ""}" data-level="${l}">${l ? dots(l) + " " + LEVELS[l] : "Tous les niveaux"}</button>`).join("");
+    return `<div class="cat-head" style="--cc:${cat.color}">
+        <span class="cat-icon">${cat.icon}</span>
+        <div><h1>${cat.title}</h1><p>${cat.desc}</p></div>
+      </div>
+      <div class="filters">${levelChips}</div>
+      ${chapters.length ? chapters.map(({ ch, n }) => renderChapter(ch, n)).join("") : `<div class="empty">Aucun chapitre à ce niveau.</div>`}`;
   }
 
-  function viewHome() {
-    const done = C.sections.filter(s => s.status === "validated").length;
-    const pct = Math.round(done / C.sections.length * 100);
-    const filtering = state.tags.size || state.q;
-    if (filtering) return viewStream(C.sections);
-    return `<div class="hero">
-        <h1>日本語 · Carnet de cours</h1>
-        <p>${done} sections validées sur ${C.sections.length} · Bootcamp ${C.level} d'Obi Senpai</p>
-      </div>
-      <div class="progress"><span style="width:${pct}%"></span></div>
-      <div class="grid">
-        ${C.sections.map(s => `
-          <a class="sec-card" href="#/s/${s.id}">
-            <div class="top"><span class="sec-label">Section ${s.num}</span><span class="badge ${s.status}">${STATUS[s.status]}</span></div>
-            <h3>${s.title}</h3>
-            <ul>${s.lessons.map(l => `<li>${l.num} · ${l.title}</li>`).join("")}</ul>
-          </a>`).join("")}
-        <a class="sec-card" href="#/erreurs">
-          <div class="top"><span class="sec-label">Révision</span><span class="badge current">${C.mistakes.length}</span></div>
-          <h3>⚠️ Mes erreurs fréquentes</h3>
-          <ul><li>Les réflexes à casser, tirés de tes tests</li></ul>
-        </a>
-      </div>`;
+  function viewSearch() {
+    const q = state.q.toLowerCase();
+    let html = "", count = 0;
+    C.categories.forEach(cat => {
+      cat.chapters.forEach((ch, i) => {
+        const head = (ch.title + " " + ch.summary).toLowerCase().includes(q);
+        const cards = head ? ch.cards : ch.cards.filter(c => textOf(c).includes(q));
+        if (cards.length) { html += renderChapter(ch, i + 1, cards, true); count += cards.length; }
+      });
+    });
+    return `<div class="cat-head"><div><h1>Recherche : « ${state.q.replace(/</g, "&lt;")} »</h1>
+      <p>${count} fiche${count > 1 ? "s" : ""} trouvée${count > 1 ? "s" : ""}</p></div></div>
+      ${html || `<div class="empty">Rien trouvé. Essaie un autre mot (en japonais ou en français).</div>`}`;
   }
 
   function viewMistakes() {
-    const list = [...C.mistakes].sort((a, b) => b.count - a.count).filter(m => {
-      if (!state.q) return true;
-      return (m.wrong + m.right + m.rule).toLowerCase().includes(state.q.toLowerCase());
-    });
-    return `<div class="section-head"><h2>⚠️ Mes erreurs fréquentes</h2>
-        <span class="badge current">triées par fréquence</span></div>
-      <p style="color:var(--muted);margin-top:0">Lis la colonne rouge, corrige de tête, puis vérifie.</p>
+    const list = [...C.mistakes].sort((a, b) => b.count - a.count);
+    return `<div class="cat-head" style="--cc:var(--accent)"><span class="cat-icon">⚠</span>
+        <div><h1>Mes erreurs fréquentes</h1><p>Lis la phrase barrée, corrige de tête, puis vérifie.</p></div></div>
       <div class="mistakes">${list.map(m => {
-        const li = lessonIndex[m.lesson];
+        const info = chIndex[m.ch];
         return `<div class="mistake">
-          <span class="w">${hl(m.wrong)}</span>
-          <span class="r ex-fr">${hl(m.right)}</span>
-          <span class="cnt">${m.count}×</span>
-          <span class="rl">${hl(m.rule)}</span>
-          ${li ? `<a class="go" href="#/s/${li.section.id}/${m.lesson}">→ ${li.lesson.num}</a>` : ""}
+          <div class="m-pair"><span class="w">${m.wrong}</span><span class="arrow">→</span><span class="r ex-fr">${m.right}</span></div>
+          <div class="m-rule">${m.rule}</div>
+          <div class="m-meta"><span>${m.count}×</span>${info ? `<a href="#/c/${info.cat.id}/${m.ch}">Revoir : ${info.ch.title} →</a>` : ""}</div>
         </div>`;
       }).join("")}</div>`;
   }
 
-  /* ── Sidebar + filters ── */
-  function renderNav() {
-    $("#navSections").innerHTML = C.sections.map(s => `
-      <details class="nav-section status-${s.status}" data-sec="${s.id}">
-        <summary><span class="nav-num">${s.num}</span>${s.title}</summary>
-        ${s.lessons.map(l => `<a class="nav-lesson" href="#/s/${s.id}/${l.id}"><b>${l.num}</b>${l.title}</a>`).join("")}
-      </details>`).join("");
+  /* ── Navigation ── */
+  function renderTabs(active) {
+    $("#tabs").innerHTML = C.categories.map(cat =>
+      `<a href="#/c/${cat.id}" class="tab ${active === cat.id ? "on" : ""}" style="--cc:${cat.color}"><span>${cat.icon}</span>${cat.title}</a>`
+    ).join("") + `<a href="#/erreurs" class="tab ${active === "erreurs" ? "on" : ""}" style="--cc:var(--accent)"><span>⚠</span>Erreurs</a>`;
   }
-  function renderFilters() {
-    const chips = Object.entries(TAGS).map(([k, t]) =>
-      `<button class="chip ${state.tags.has(k) ? "on" : ""}" data-tag="${k}"><span class="dot" style="background:${t.color}"></span>${t.label}</button>`
-    ).join("");
-    const clear = (state.tags.size || state.q) ? `<button class="chip clear" data-clear>✕ Tout effacer</button>` : "";
-    $("#filters").innerHTML = chips + clear;
+  function renderSidebar(cat) {
+    $("#menuBtn").style.visibility = cat ? "" : "hidden";
+    if (!cat) { $("#sidebar").innerHTML = ""; $("#layout").classList.add("no-side"); return; }
+    $("#layout").classList.remove("no-side");
+    let html = `<div class="side-title">${cat.title}</div>`, last = 0;
+    cat.chapters.forEach((ch, i) => {
+      if (ch.level !== last) { html += `<div class="side-level">${dots(ch.level)} ${LEVELS[ch.level]}</div>`; last = ch.level; }
+      html += `<a class="side-link ${ch.upcoming ? "soon" : ""}" href="#/c/${cat.id}/${ch.id}" data-ch="${ch.id}"><span class="side-n">${i + 1}</span>${ch.title}</a>`;
+    });
+    $("#sidebar").innerHTML = html;
   }
 
   /* ── Router ── */
+  let observer;
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-    let html;
-    document.querySelectorAll(".nav-link").forEach(a => a.classList.remove("active"));
-    if (parts[0] === "erreurs") {
-      html = viewMistakes();
-      $('[data-route="erreurs"]').classList.add("active");
-    } else if (parts[0] === "s" && parts[1]) {
-      const sec = C.sections.find(s => s.id === parts[1]);
-      html = sec ? viewStream([sec]) : viewHome();
-      document.querySelectorAll(".nav-section").forEach(d => { if (d.dataset.sec === parts[1]) d.open = true; });
+    let html, cat = null, active = null;
+    if (state.q) {
+      html = viewSearch();
+    } else if (parts[0] === "erreurs") {
+      html = viewMistakes(); active = "erreurs";
+    } else if (parts[0] === "c" && (cat = C.categories.find(c => c.id === parts[1]))) {
+      if (parts[2] && chIndex[parts[2]] && state.level && chIndex[parts[2]].ch.level !== state.level) state.level = 0;
+      html = viewCategory(cat); active = cat.id;
     } else {
       html = viewHome();
-      $('[data-route="home"]').classList.add("active");
     }
+    renderTabs(active);
+    renderSidebar(state.q ? null : cat);
     $("#view").innerHTML = html;
-    renderFilters();
     document.body.classList.remove("nav-open");
-    if (parts[0] === "s" && parts[2]) {
+
+    if (cat && parts[2] && !state.q) {
       const el = document.getElementById(parts[2]);
       if (el) requestAnimationFrame(() => el.scrollIntoView());
-    } else if (!state._keepScroll) {
-      window.scrollTo(0, 0);
+    } else if (!state.keepScroll) window.scrollTo(0, 0);
+    state.keepScroll = false;
+
+    // Surligner le chapitre visible dans la barre latérale
+    if (observer) observer.disconnect();
+    if (cat) {
+      observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            document.querySelectorAll(".side-link").forEach(a => a.classList.toggle("on", a.dataset.ch === e.target.id));
+          }
+        });
+      }, { rootMargin: "-120px 0px -70% 0px" });
+      document.querySelectorAll(".chapter").forEach(s => observer.observe(s));
     }
-    state._keepScroll = false;
   }
 
-  /* ── Events ── */
-  $("#filters").addEventListener("click", (e) => {
-    const chip = e.target.closest(".chip");
-    if (!chip) return;
-    if (chip.dataset.clear !== undefined) { state.tags.clear(); state.q = ""; $("#search").value = ""; }
-    else { const t = chip.dataset.tag; state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t); }
-    store.set("tags", [...state.tags]);
-    route();
+  /* ── Événements ── */
+  $("#view").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-level]");
+    if (chip) { state.level = +chip.dataset.level; state.keepScroll = true; route(); }
   });
 
   let timer;
   $("#search").addEventListener("input", (e) => {
     clearTimeout(timer);
-    timer = setTimeout(() => { state.q = e.target.value.trim(); state._keepScroll = true; route(); }, 150);
+    timer = setTimeout(() => { state.q = e.target.value.trim(); route(); }, 150);
+  });
+  window.addEventListener("hashchange", () => {
+    if (state.q) { state.q = ""; $("#search").value = ""; }
+    route();
   });
 
-  // Theme
   const applyTheme = (t) => { document.documentElement.dataset.theme = t; store.set("theme", t); };
   applyTheme(store.get("theme", matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   $("#themeBtn").addEventListener("click", () =>
     applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 
-  // Hide translations (revision mode)
   const applyHide = (on) => { document.body.classList.toggle("hide-fr", on); $("#hideBtn").classList.toggle("on", on); store.set("hide", on); };
   applyHide(store.get("hide", false));
   $("#hideBtn").addEventListener("click", () => applyHide(!document.body.classList.contains("hide-fr")));
@@ -227,11 +228,8 @@
     if (fr && document.body.classList.contains("hide-fr")) fr.classList.toggle("shown");
   });
 
-  // Mobile menu
   $("#menuBtn").addEventListener("click", () => document.body.classList.toggle("nav-open"));
   $("#backdrop").addEventListener("click", () => document.body.classList.remove("nav-open"));
 
-  renderNav();
-  window.addEventListener("hashchange", route);
   route();
 })();
