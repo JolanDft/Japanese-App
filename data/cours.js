@@ -532,7 +532,7 @@ window.COURSE = {
           ]
         },
         {
-          id: "g-decrire", level: 2, src: "L33", upcoming: true, title: "Décrire : A は B が adjectif",
+          id: "g-decrire", level: 2, src: "L33", title: "Décrire : A は B が adjectif",
           summary: "« Tanaka est grand », « ma sœur a les cheveux longs ».",
           cards: [
             { title: "La structure", blocks: [
@@ -546,7 +546,7 @@ window.COURSE = {
           ]
         },
         {
-          id: "g-tai", level: 2, src: "L36", upcoming: true, title: "Vouloir : たい・ほしい",
+          id: "g-tai", level: 2, src: "L36", title: "Vouloir : たい・ほしい",
           summary: "Vouloir faire (たい) ou vouloir une chose (ほしい).",
           cards: [
             { title: "たい ou ほしい ?", blocks: [
@@ -760,7 +760,7 @@ window.COURSE = {
           ]
         },
         {
-          id: "c-tai", level: 2, src: "L36", upcoming: true, title: "たい",
+          id: "c-tai", level: 2, src: "L36", title: "たい",
           summary: "Se conjugue comme un adjectif en い.",
           cards: [
             { title: "Les formes", blocks: [
@@ -988,7 +988,7 @@ window.COURSE = {
           ]
         },
         {
-          id: "v-couleurs", level: 2, src: "L34 · L35", upcoming: true, title: "Couleurs et vêtements",
+          id: "v-couleurs", level: 2, src: "L34 · L35", title: "Couleurs et vêtements",
           summary: "Les couleurs, et les 5 verbes « porter ».",
           cards: [
             { title: "Couleurs", blocks: [
@@ -996,7 +996,9 @@ window.COURSE = {
                 ["赤い · 青い", "緑 · 紫"],
                 ["白い · 黒い", "ピンク · グレー"],
                 ["黄色い · 茶色い", "→ 緑のシャツ"]
-              ]}
+              ]},
+              { type: "rule", text: "Seulement 6 couleurs en い : 赤い 青い 白い 黒い 黄色い 茶色い. Les autres = nom + の." },
+              { type: "trap", text: "緑いシャツ ❌ → 緑のシャツ · 白いの帽子 ❌ → 白い帽子 · jamais な avec une couleur. « J'aime le bleu » = 青が好き." }
             ]},
             { title: "« Porter »", blocks: [
               { type: "table", head: ["Verbe", "Pour", "Exemples"], rows: [
@@ -1005,12 +1007,17 @@ window.COURSE = {
                 ["かぶる", "la tête", "帽子"],
                 ["かける", "lunettes", "眼鏡"],
                 ["する", "accessoires", "ネクタイ, 時計"]
-              ]}
+              ]},
+              { type: "ex", items: [
+                ["帽子をかぶっている人", "la personne qui porte un chapeau"],
+                ["眼鏡をかけている学生", "l'étudiant qui porte des lunettes"]
+              ]},
+              { type: "trap", text: "帽子をかぶって人 ❌ : devant un nom, jamais la forme て seule → ている." }
             ]}
           ]
         },
         {
-          id: "v-decrire", level: 2, src: "L33", upcoming: true, title: "Décrire les personnes",
+          id: "v-decrire", level: 2, src: "L33", title: "Décrire les personnes",
           summary: "Physique et caractère.",
           cards: [
             { title: "Vocabulaire", blocks: [
@@ -1058,6 +1065,9 @@ window.COURSE = {
     { wrong: "知っていません", right: "知りません", rule: "知る : non = 知らない / 知りません", ch: "g-wakaru-shiru", count: 2 },
     { wrong: "道で渡った · 家で出た", right: "道を渡った · 家を出た", rule: "Ligne traversée ou lieu quitté → を", ch: "g-wo", count: 2 },
     { wrong: "しません (passé)", right: "しませんでした", rule: "ません → ませんでした", ch: "c-verbes", count: 2 },
+    { wrong: "帽子をかぶって人", right: "帽子をかぶっている人", rule: "Devant un nom, jamais la forme て seule → ている", ch: "g-devant-nom", count: 2 },
+    { wrong: "緑いシャツ · 白いの帽子", right: "緑のシャツ · 白い帽子", rule: "6 couleurs en い ; les autres = nom + の ; jamais い + の", ch: "v-couleurs", count: 2 },
+    { wrong: "面白いだ", right: "面白い", rule: "Un adjectif en い ne prend jamais だ", ch: "c-adj-i", count: 1 },
     { wrong: "ここで名前を書いて", right: "ここに名前を書いて", rule: "On écrit SUR un endroit → に", ch: "g-ni", count: 2 }
   ]
 };
