@@ -4,9 +4,8 @@ Fiches de révision du Bootcamp N5 d'Obi Senpai, étoffées : courtes, ordonnée
 
 ## Fonctionnalités
 
-- Organisation par thème : Grammaire, Conjugaison, Vocabulaire
-- Dans chaque thème, chapitres classés du plus simple au plus difficile (●○○ Bases · ●●○ Intermédiaire · ●●● Avancé)
-- Filtre par niveau
+- 4 onglets : La phrase, Particules, Verbes et adjectifs, Vocabulaire
+- Une notion = un seul chapitre (formation + usages), chapitres dépliables sur place
 - Recherche plein texte (japonais ou français)
 - 👁 Mode révision : traductions floutées, un clic pour révéler
 - ⚠️ Mes erreurs fréquentes, tirées des tests
@@ -16,7 +15,7 @@ Fiches de révision du Bootcamp N5 d'Obi Senpai, étoffées : courtes, ordonnée
 
 Tout le contenu est dans `data/cours.js` : thèmes → chapitres → cartes.
 
-Chapitre : `{ id, title, summary, level: 1|2|3, src: "L17", upcoming: true, cards }`
+Chapitre : `{ id, title, summary, src: "L17 · L18", cards }`
 
 Carte :
 
@@ -31,6 +30,5 @@ Carte :
 ]}
 ```
 
-`upcoming: true` affiche « Pas encore vu » sur un chapitre.
 
 Site statique, sans build : il est servi tel quel par GitHub Pages.

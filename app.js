@@ -1,15 +1,11 @@
 (() => {
   const C = window.COURSE;
-  const LEVELS = { 1: "Bases", 2: "Intermédiaire", 3: "Avancé" };
   const $ = (s) => document.querySelector(s);
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
   };
-  const state = { q: "", level: 0, open: new Set() };
-
-  // Ordre : niveau, puis chapitres déjà vus avant ceux à venir (tri stable)
-  C.categories.forEach(cat => cat.chapters.sort((a, b) => (a.level - b.level) || ((a.upcoming ? 1 : 0) - (b.upcoming ? 1 : 0))));
+  const state = { q: "", open: new Set() };
 
   // Index des chapitres
   const chIndex = {};
@@ -36,7 +32,6 @@
     const s = [...secs].sort((a, b) => a - b);
     return (s.length ? `Section ${s.join(", ")}` : "") + (lessons ? ` · ${lessons}` : "");
   }
-  const dots = (l) => `<span class="lvl lvl-${l}" title="${LEVELS[l]}">${"●".repeat(l)}${"○".repeat(3 - l)}</span>`;
   function textOf(obj) {
     let t = "";
     (function walk(o) {
@@ -95,10 +90,10 @@
       <header class="ch-head">
         <span class="ch-num" style="--cc:${info.cat.color}">${n}</span>
         <div class="ch-titles">
-          <h2><a href="#/c/${info.cat.id}/${ch.id}">${hl(ch.title)}</a> ${ch.upcoming ? `<span class="badge soon">Pas encore vu</span>` : ""}</h2>
+          <h2><a href="#/c/${info.cat.id}/${ch.id}">${hl(ch.title)}</a></h2>
           <p class="ch-sum">${hl(ch.summary)}</p>
         </div>
-        <div class="ch-meta">${dots(ch.level)}${showCat ? `<span class="ch-cat">${info.cat.title}</span>` : ""}<span class="ch-src">${srcLabel(ch.src)}</span></div>
+        <div class="ch-meta">${showCat ? `<span class="ch-cat">${info.cat.title}</span>` : ""}<span class="ch-src">${srcLabel(ch.src)}</span></div>
       </header>
       <div class="cards">${(cards || ch.cards).map(renderCard).join("")}</div>
     </section>`;
@@ -110,7 +105,7 @@
     return `<div class="home">
       <div class="hero">
         <h1>日本語 · Carnet de cours</h1>
-        <p>${total} chapitres classés par thème, du plus simple au plus difficile.</p>
+        <p>${total} chapitres, regroupés par sujet.</p>
       </div>
       <div class="cat-grid">
         ${C.categories.map(cat => `
@@ -130,12 +125,11 @@
 
   function accItem(cat, ch, n) {
     const open = state.open.has(ch.id);
-    return `<section class="acc ${open ? "open" : ""} ${ch.upcoming ? "soon" : ""}" id="${ch.id}" style="--cc:${cat.color}">
+    return `<section class="acc ${open ? "open" : ""}" id="${ch.id}" style="--cc:${cat.color}">
       <button class="acc-head" data-toggle="${ch.id}" aria-expanded="${open}">
         <span class="idx-n">${n}</span>
         <span class="idx-body"><b>${ch.title}</b><small>${ch.summary}</small><span class="src-m">${srcLabel(ch.src)}</span></span>
         <span class="src">${srcLabel(ch.src)}</span>
-        ${ch.upcoming ? `<span class="badge soon">Pas encore vu</span>` : ""}
         <span class="chev">⌄</span>
       </button>
       <div class="acc-body">${open ? accBody(ch) : ""}</div>
@@ -145,21 +139,14 @@
     <button class="acc-close" data-toggle="${ch.id}">Refermer ⌃</button>`;
 
   function viewIndex(cat) {
-    const levelChips = [0, 1, 2, 3].map(l =>
-      `<button class="chip ${state.level === l ? "on" : ""}" data-level="${l}">${l ? dots(l) + " " + LEVELS[l] : "Tous"}</button>`).join("");
-    let html = "", lvl = 0;
-    cat.chapters.forEach((ch, i) => {
-      if (state.level && ch.level !== state.level) return;
-      if (ch.level !== lvl) { html += `<h3 class="idx-level">${dots(ch.level)} ${LEVELS[ch.level]}</h3>`; lvl = ch.level; }
-      html += accItem(cat, ch, i + 1);
-    });
+    const html = cat.chapters.map((ch, i) => accItem(cat, ch, i + 1)).join("");
     const anyOpen = cat.chapters.some(c => state.open.has(c.id));
     return `<div class="cat-head" style="--cc:${cat.color}">
         <span class="cat-icon">${cat.icon}</span>
-        <div><h1>${cat.title}</h1><p>${cat.chapters.length} chapitres · ${cat.desc}</p></div>
+        <div><h1>${cat.title}</h1><p>${cat.desc}</p></div>
       </div>
-      <div class="filters">${levelChips}${anyOpen ? `<button class="chip clear" data-closeall>Tout refermer</button>` : ""}</div>
-      <div class="acc-list">${html || `<div class="empty">Aucun chapitre à ce niveau.</div>`}</div>`;
+      <div class="filters">${anyOpen ? `<button class="chip clear" data-closeall>Tout refermer</button>` : ""}</div>
+      <div class="acc-list">${html}</div>`;
   }
 
   function viewSearch() {
@@ -197,16 +184,9 @@
       `<a href="#/c/${cat.id}" class="tab ${active === cat.id ? "on" : ""}" style="--cc:${cat.color}"><span>${cat.icon}</span>${cat.title}</a>`
     ).join("") + `<a href="#/erreurs" class="tab ${active === "erreurs" ? "on" : ""}" style="--cc:var(--accent)"><span>⚠</span>Erreurs</a>`;
   }
-  function renderSidebar(cat) {
-    $("#menuBtn").style.visibility = cat ? "" : "hidden";
-    if (!cat) { $("#sidebar").innerHTML = ""; $("#layout").classList.add("no-side"); return; }
-    $("#layout").classList.remove("no-side");
-    let html = `<a class="side-title" href="#/c/${cat.id}">${cat.icon} ${cat.title} </a>`, last = 0;
-    cat.chapters.forEach((ch, i) => {
-      if (ch.level !== last) { html += `<div class="side-level">${dots(ch.level)} ${LEVELS[ch.level]}</div>`; last = ch.level; }
-      html += `<a class="side-link ${ch.upcoming ? "soon" : ""}" href="#/c/${cat.id}/${ch.id}" data-ch="${ch.id}"><span class="side-n">${i + 1}</span>${ch.title}</a>`;
-    });
-    $("#sidebar").innerHTML = html;
+  function renderSidebar() {
+    $("#menuBtn").style.display = "none";
+    $("#layout").classList.add("no-side");
   }
 
   /* ── Router ── */
@@ -221,7 +201,7 @@
     } else if (parts[0] === "c" && (cat = C.categories.find(c => c.id === parts[1]))) {
       active = cat.id;
       const ch = parts[2] && cat.chapters.find(c => c.id === parts[2]);
-      if (ch) { state.open = new Set([ch.id]); target = ch.id; if (state.level && ch.level !== state.level) state.level = 0; }
+      if (ch) { state.open = new Set([ch.id]); target = ch.id; }
       html = viewIndex(cat);
     } else {
       html = viewHome();
@@ -283,8 +263,6 @@
       history.replaceState(null, "", `#/c/${currentCat.id}`);
       state.keepScroll = false; route(); return;
     }
-    const chip = e.target.closest("[data-level]");
-    if (chip) { state.level = +chip.dataset.level; state.keepScroll = true; route(); }
   });
 
   let timer;
@@ -316,17 +294,6 @@
       return;
     }
     if (e.key === "/") { e.preventDefault(); $("#search").focus(); return; }
-  });
-
-  $("#sidebar").addEventListener("click", (e) => {
-    const a = e.target.closest(".side-link");
-    if (!a || !currentCat || state.q) return;
-    e.preventDefault();
-    const id = a.dataset.ch;
-    if (!document.getElementById(id)) { state.level = 0; state.open.add(id); state.keepScroll = true; route(); requestAnimationFrame(() => scrollToCh(id)); }
-    else if (!state.open.has(id)) toggle(id);
-    else { scrollToCh(id); history.replaceState(null, "", `#/c/${currentCat.id}/${id}`); }
-    document.body.classList.remove("nav-open");
   });
 
   $("#menuBtn").addEventListener("click", () => document.body.classList.toggle("nav-open"));
