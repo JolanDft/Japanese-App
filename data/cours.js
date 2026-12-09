@@ -106,7 +106,8 @@ window.COURSE = {
                 ["帽子をかぶっている人", "la personne qui porte un chapeau"],
                 ["先週見た映画", "le film que j'ai vu la semaine dernière"]
               ]},
-              { type: "trap", text: "先週の見た映画 ❌ · かぶって人 ❌ (forme て seule) → かぶっている人." }
+              { type: "rule", text: "Verbe devant le nom = forme NEUTRE (食べる, 食べた, 食べない, 食べている). Jamais ます, jamais て seul, jamais の." },
+              { type: "trap", text: "先週の見た映画 ❌ · コートを着ます人 ❌ · かぶって人 ❌ → 先週見た映画 · コートを着ている人 · かぶっている人." }
             ]},
             { title: "Particule + の", blocks: [
               { type: "table", head: ["Avec un verbe", "Devant un nom"], rows: [
@@ -115,7 +116,15 @@ window.COURSE = {
                 ["駅まで行く", "駅までの道"],
                 ["友達と約束した", "友達との約束"]
               ]},
-              { type: "trap", text: "にの n'existe pas → への (destination) ou の seul (9時の電車)." }
+              { type: "table", head: ["Sens", "Particule + の", "Exemple"], rows: [
+                ["pour (destinataire)", "への", "友達へのプレゼント"],
+                ["de la part de, depuis", "からの", "友達からのメール"],
+                ["lieu d'une action", "での", "京都での生活"],
+                ["jusqu'à", "までの", "駅までの道"],
+                ["avec", "との", "友達との約束"],
+                ["moment, possession", "の seul", "7時の電車 · 私の本"]
+              ]},
+              { type: "trap", text: "にの n'existe pas → への (destination) ou の seul (7時の電車)." }
             ]},
             { title: "Décrire une personne : A は B が", blocks: [
               { type: "ex", items: [
@@ -712,17 +721,19 @@ window.COURSE = {
   /* ═════════ Mes erreurs fréquentes (tirées des tests) ═════════ */
   mistakes: [
     { wrong: "友達を会った", right: "友達に会った", rule: "会う → に", ch: "pa-ni", count: 5 },
-    { wrong: "人がたくさんあった", right: "人がたくさんいた", rule: "Ça bouge tout seul → いる", ch: "f-iru-aru", count: 5 },
+    { wrong: "人がたくさんあった", right: "人がたくさんいた", rule: "Ça bouge tout seul → いる", ch: "f-iru-aru", count: 6 },
     { wrong: "四人は大阪に行った", right: "四人で大阪に行った", rule: "« à N personnes » → N人で", ch: "pa-de", count: 4 },
     { wrong: "寒いでした", right: "寒かったです", rule: "Adj. い : neutre + です", ch: "f-adj", count: 4 },
-    { wrong: "先週の見た映画", right: "先週見た映画", rule: "Verbe avant le nom → pas de の", ch: "p-nom", count: 4 },
+    { wrong: "先週の見た映画", right: "先週見た映画", rule: "Verbe avant le nom → pas de の", ch: "p-nom", count: 5 },
     { wrong: "寒いなの？", right: "寒いの？", rule: "なの seulement si だ", ch: "p-base", count: 3 },
     { wrong: "来る → きった", right: "来る → きた / きて", rule: "来る n'a jamais de っ", ch: "f-verbes", count: 3 },
     { wrong: "部屋に寝た", right: "部屋で寝た", rule: "Action → で", ch: "pa-de", count: 3 },
-    { wrong: "日本にの生活", right: "日本での生活", rule: "にの n'existe pas", ch: "p-nom", count: 3 },
+    { wrong: "日本にの生活", right: "日本での生活", rule: "にの n'existe pas", ch: "p-nom", count: 4 },
     { wrong: "8時間のバス · 4か月ごろ", right: "8時のバス · 4か月ぐらい", rule: "間・か月 = durée → ぐらい", ch: "p-temps", count: 3 },
     { wrong: "帽子をかぶって人", right: "帽子をかぶっている人", rule: "Devant un nom → ている", ch: "f-te", count: 2 },
     { wrong: "緑いシャツ · 白いの帽子", right: "緑のシャツ · 白い帽子", rule: "6 couleurs en い ; jamais い + の", ch: "v-vetements", count: 2 },
+    { wrong: "コートをきます人 · よく食べての店", right: "コートを着ている人 · よく食べる店", rule: "Devant un nom : forme neutre (る, た, ている), jamais ます ni て", ch: "p-nom", count: 2 },
+    { wrong: "友達からのプレゼント (« pour »)", right: "友達へのプレゼント", rule: "pour → への · de la part de → からの", ch: "p-nom", count: 1 },
     { wrong: "知っていません", right: "知りません", rule: "知る : non = 知らない", ch: "f-speciaux", count: 2 },
     { wrong: "道で渡った · 家で出た", right: "道を渡った · 家を出た", rule: "Parcours ou lieu quitté → を", ch: "pa-wo", count: 2 },
     { wrong: "しません (passé)", right: "しませんでした", rule: "ません → ませんでした", ch: "f-verbes", count: 2 },
