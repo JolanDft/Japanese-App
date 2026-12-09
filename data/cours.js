@@ -734,6 +734,8 @@ window.COURSE = {
     { wrong: "緑いシャツ · 白いの帽子", right: "緑のシャツ · 白い帽子", rule: "6 couleurs en い ; jamais い + の", ch: "v-vetements", count: 2 },
     { wrong: "コートをきます人 · よく食べての店", right: "コートを着ている人 · よく食べる店", rule: "Devant un nom : forme neutre (る, た, ている), jamais ます ni て", ch: "p-nom", count: 2 },
     { wrong: "友達からのプレゼント (« pour »)", right: "友達へのプレゼント", rule: "pour → への · de la part de → からの", ch: "p-nom", count: 1 },
+    { wrong: "図書館で学生がいた", right: "図書館に学生がいた", rule: "Avec いる・ある, le lieu prend に (existence)", ch: "f-iru-aru", count: 1 },
+    { wrong: "窓をあかましょうか", right: "窓を開けましょうか", rule: "Ichidan : る → ましょう(か)", ch: "f-vouloir", count: 1 },
     { wrong: "知っていません", right: "知りません", rule: "知る : non = 知らない", ch: "f-speciaux", count: 2 },
     { wrong: "道で渡った · 家で出た", right: "道を渡った · 家を出た", rule: "Parcours ou lieu quitté → を", ch: "pa-wo", count: 2 },
     { wrong: "しません (passé)", right: "しませんでした", rule: "ません → ませんでした", ch: "f-verbes", count: 2 },
