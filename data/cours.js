@@ -133,7 +133,8 @@ window.COURSE = {
               { type: "rule", text: "Nom が + nombre-compteur + verbe" },
               { type: "ex", items: [
                 ["日本人の友達が三人います。", "J'ai trois amis japonais."],
-                ["本を二冊買った。", "J'ai acheté deux livres."]
+                ["教室に学生が12人います。", "Il y a 12 étudiants dans la classe."],
+                ["一人で住んでいる。", "J'habite seul. (N人で = « à N », voir Particules → で)"]
               ]},
               { type: "trap", text: "二人友達 ❌ → 友達二人 ✅" }
             ]},
@@ -322,7 +323,7 @@ window.COURSE = {
                 ["ている : habitude", "毎日走っている"]
               ]},
               { type: "list", items: [
-                "Le dernier verbe donne le temps et la politesse.",
+                "Le dernier verbe donne le temps et la politesse. Pour insister sur l'ordre : それから (ensuite).",
                 "ている se conjugue comme <b>いる</b> (ichidan) : ていない, ていた, ています. Oral : 読んでる."
               ]},
               { type: "trap", text: "Devant un nom, jamais て seul : かぶって人 ❌ → かぶっている人. 知る au négatif : 知らない (pas 知っていない)." }
@@ -359,7 +360,8 @@ window.COURSE = {
                 ["Faire", "radical ます + たい", "寿司が食べたい(です)"],
                 ["Une chose", "nom が ほしい", "新しいパソコンがほしい"]
               ]},
-              { type: "p", text: "たい et ほしい se conjuguent comme un adjectif en い : 行きたくない, 行きたかった." }
+              { type: "p", text: "たい et ほしい se conjuguent comme un adjectif en い : 行きたくない, 行きたかった. する → したい · 来る → 来たい (きたい)." },
+              { type: "p", text: "Seulement pour soi (ou pour questionner l'autre : 何が食べたい？). Avec たい, を et が marchent tous les deux." }
             ]},
             { title: "Proposer", blocks: [
               { type: "table", head: ["Forme", "Godan", "Ichidan", "Sens"], rows: [
@@ -372,8 +374,13 @@ window.COURSE = {
               { type: "tip", text: "Pour inviter : 〜ませんか (pas 〜たいですか)." }
             ]},
             { title: "Aller faire : 〜に行く", blocks: [
-              { type: "rule", text: "radical ます + に + 行く / 来る" },
-              { type: "ex", items: [["京都にお寺を見に行った。", "Je suis allé à Kyoto voir des temples."]] }
+              { type: "rule", text: "radical ます + に + 行く / 来る / 帰る" },
+              { type: "ex", items: [
+                ["京都にお寺を見に行った。", "Je suis allé à Kyoto voir des temples."],
+                ["友達が遊びに来た。", "Un ami est venu s'amuser."],
+                ["昼ご飯を食べに帰る。", "Je rentre déjeuner."]
+              ]},
+              { type: "p", text: "Avec un nom en する, juste le nom : 買い物に行く · 旅行に行く · 勉強に来た." }
             ]}
           ]
         },
@@ -440,137 +447,261 @@ window.COURSE = {
     /* ═════════════════════════ VOCABULAIRE ═════════════════════════ */
     {
       id: "vocabulaire", title: "Vocabulaire", icon: "語", color: "var(--c-vocab)",
-      desc: "Les mots par thème.",
+      desc: "Tous les mots du bootcamp N5, par thème.",
       chapters: [
         {
           id: "v-politesse", src: "L7", title: "Salutations et politesse",
-          summary: "Les expressions du quotidien et du travail.",
+          summary: "Bonjour, au revoir, merci, pardon, au travail.",
           cards: [
             { title: "Au quotidien", blocks: [
-              { type: "table", head: ["Situation", "Expression", "Réponse"], rows: [
-                ["Matin / jour / soir", "おはようございます / こんにちは / こんばんは", ""],
-                ["Partir / rentrer", "いってきます / ただいま", "いってらっしゃい / おかえり"],
+              { type: "table", head: ["Situation", "Expression", "Réponse / familier"], rows: [
+                ["Matin", "おはようございます", "おはよう"],
+                ["Journée / soir", "こんにちは / こんばんは", ""],
+                ["Nuit", "おやすみなさい", "おやすみ"],
+                ["Au revoir", "さようなら", "じゃあね · またね"],
+                ["Partir de chez soi", "いってきます", "いってらっしゃい"],
+                ["Rentrer", "ただいま", "おかえりなさい"],
                 ["Repas", "いただきます / ごちそうさまでした", ""],
-                ["Merci", "ありがとうございます", "どういたしまして"],
-                ["Rencontre", "はじめまして。よろしくお願いします。", "こちらこそ"]
+                ["Merci", "ありがとうございます", "いいえ · どういたしまして"],
+                ["Rencontre", "はじめまして。〜です。よろしくお願いします。", "こちらこそ、よろしくお願いします。"],
+                ["Nouvelles", "お元気ですか。", "はい、元気です。"]
               ]}
             ]},
-            { title: "Travail, excuses", blocks: [
+            { title: "Travail et excuses", blocks: [
               { type: "table", head: ["Expression", "Quand"], rows: [
-                ["失礼します", "Entrer / sortir d'une salle"],
-                ["お先に失礼します", "Partir avant les autres → お疲れ様でした"],
-                ["すみません", "Interpeller, petite excuse"],
-                ["ごめんなさい / 申し訳ありません", "Vraie excuse / très formelle"]
+                ["失礼します", "Entrer / sortir d'un bureau, d'une salle"],
+                ["お先に失礼します", "Partir avant les autres"],
+                ["お疲れ様です", "Entre collègues, en journée"],
+                ["お疲れ様でした", "Quand le travail est fini"],
+                ["すみません", "Interpeller, petite excuse, merci pour le dérangement"],
+                ["ごめんなさい (ごめん)", "Vraie excuse, avec des proches"],
+                ["申し訳ありません", "Excuse très formelle"]
               ]}
             ]}
           ]
         },
         {
-          id: "v-nombres", src: "L12 · L13 · L30", title: "Nombres, personnes, heure",
-          summary: "Compter, compter les gens, dire l'heure.",
+          id: "v-nombres", src: "L12 · L13", title: "Nombres et personnes",
+          summary: "0 à 10 000, prix, compter les gens, les 3 lectures de 人.",
           cards: [
-            { title: "Nombres", blocks: [
-              { type: "table", head: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], rows: [
-                ["いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう", "じゅう"]
+            { title: "0 à 10", blocks: [
+              { type: "table", head: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], rows: [
+                ["ゼロ / れい", "いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう", "じゅう"]
               ]},
-              { type: "p", text: "百 ひゃく (300 さんびゃく, 600 ろっぴゃく, 800 はっぴゃく) · 千 せん (3000 さんぜん, 8000 はっせん) · 万 = 10 000" }
+              { type: "p", text: "On évite し (4) et く (9), qui rappellent la mort et la souffrance. On assemble : 14 = じゅうよん · 40 = よんじゅう · 99 = きゅうじゅうきゅう." }
             ]},
-            { title: "Personnes : 人", blocks: [
-              { type: "p", text: "ひとり · ふたり · さんにん · よにん · ごにん … なんにん" },
-              { type: "p", text: "人 se lit ひと (une personne), じん (nationalité : 日本人), にん (compteur)." }
+            { title: "Centaines, milliers, 万", blocks: [
+              { type: "table", head: ["", "×100", "×1 000", "×10 000"], rows: [
+                ["1", "ひゃく", "せん", "いちまん"],
+                ["3", "さんびゃく", "さんぜん", "さんまん"],
+                ["6", "ろっぴゃく", "ろくせん", "ろくまん"],
+                ["8", "はっぴゃく", "はっせん", "はちまん"]
+              ]},
+              { type: "tip", text: "万 = 10 000 : on compte par 4 zéros. 100 000 = じゅうまん · 1 000 000 = ひゃくまん · 47 000 = よんまんななせん." },
+              { type: "ex", items: [["いくらですか。— 2600円です。", "C'est combien ? — 2 600 yens. (にせんろっぴゃくえん)"]] }
             ]},
-            { title: "L'heure", blocks: [
-              { type: "p", text: "Pièges : 4時 <b>よじ</b> · 7時 <b>しちじ</b> · 9時 <b>くじ</b>. Minutes : ふん / ぷん (1 いっぷん, 3 さんぷん, 6 ろっぷん, 10 じゅっぷん)." },
-              { type: "p", text: "半 et demie · 午前 / 午後 · ちょうど pile" },
-              { type: "ex", items: [["午後3時半です。", "Il est 15 h 30."]] }
+            { title: "Compter les personnes", blocks: [
+              { type: "table", head: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "?"], rows: [
+                ["ひとり", "ふたり", "さんにん", "よにん", "ごにん", "ろくにん", "ななにん", "はちにん", "きゅうにん", "じゅうにん", "なんにん"]
+              ]},
+              { type: "table", head: ["人 se lit…", "Usage", "Exemples"], rows: [
+                ["ひと", "« une personne »", "あの人 · この人"],
+                ["じん", "nationalité", "日本人 · フランス人 · 何人 (なにじん, quelle nationalité ?)"],
+                ["にん", "compteur", "三人 · 何人 (なんにん, combien ?)"]
+              ]},
+              { type: "ex", items: [
+                ["妹が一人います。", "J'ai une petite sœur."],
+                ["一人で住んでいます。", "J'habite seul."]
+              ]}
             ]}
           ]
         },
         {
-          id: "v-calendrier", src: "L20 · L21", title: "Calendrier et durées",
-          summary: "Jours, mois, dates, semaine dernière / prochaine.",
+          id: "v-temps", src: "L20 · L21 · L30", title: "Jours, dates, durées, heure",
+          summary: "Calendrier, « la semaine dernière », durées, dire l'heure.",
           cards: [
-            { title: "Jours et dates", blocks: [
-              { type: "p", text: "月曜日 · 火曜日 · 水曜日 · 木曜日 · 金曜日 · 土曜日 · 日曜日 · 何曜日" },
-              { type: "p", text: "Mois = nombre + 月 : しがつ (avril), しちがつ (juillet), くがつ (sept.)" },
-              { type: "table", head: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "14", "20"], rows: [
-                ["ついたち", "ふつか", "みっか", "よっか", "いつか", "むいか", "なのか", "ようか", "ここのか", "とおか", "じゅうよっか", "はつか"]
-              ]}
+            { title: "Jours de la semaine", blocks: [
+              { type: "table", head: ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim.", "?"], rows: [
+                ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日", "何曜日"]
+              ]},
+              { type: "ex", items: [["今日は何曜日ですか。— 木曜日です。", "Quel jour sommes-nous ? — Jeudi."]] }
             ]},
-            { title: "Passé / présent / futur", blocks: [
-              { type: "table", head: ["", "Avant", "Ce…", "Prochain", "Chaque"], rows: [
+            { title: "Mois et dates", blocks: [
+              { type: "p", text: "Mois = nombre + 月 (がつ). Pièges : <b>しがつ</b> (avril), <b>しちがつ</b> (juillet), <b>くがつ</b> (septembre). Question : 何月." },
+              { type: "table", head: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "14", "20", "24"], rows: [
+                ["ついたち", "ふつか", "みっか", "よっか", "いつか", "むいか", "なのか", "ようか", "ここのか", "とおか", "じゅうよっか", "はつか", "にじゅうよっか"]
+              ]},
+              { type: "p", text: "Les autres dates : nombre + にち (11日 じゅういちにち). Question : 何月何日." },
+              { type: "ex", items: [["誕生日は7月7日です。", "Mon anniversaire est le 7 juillet."]] }
+            ]},
+            { title: "Semaine, mois, année", blocks: [
+              { type: "table", head: ["", "Passé", "Présent", "Futur", "Chaque"], rows: [
                 ["Semaine", "先週", "今週", "来週", "毎週"],
                 ["Mois", "先月", "今月", "来月", "毎月"],
                 ["Année", "去年", "今年", "来年", "毎年"]
               ]},
-              { type: "p", text: "Durées : 10分 · 3時間 · 5日間 · 2週間 · 3か月 · 2年" }
+              { type: "p", text: "Aussi : 昨日 hier · 今日 aujourd'hui · 明日 demain · 毎日 chaque jour. Tous sans に (来週行く), sauf 来週の月曜日に (jour précis)." }
+            ]},
+            { title: "Durées", blocks: [
+              { type: "table", head: ["Minutes", "Heures", "Jours", "Semaines", "Mois", "Années"], rows: [
+                ["10分", "3時間", "5日間 (2日 ふつか)", "2週間", "3か月 (1 いっかげつ)", "2年"]
+              ]},
+              { type: "p", text: "Question : 何時間？ · どのくらい？ Règles moment / durée : voir <b>La phrase → Nombres et temps</b>." }
+            ]},
+            { title: "L'heure", blocks: [
+              { type: "p", text: "〜時 (じ). Pièges : 4時 <b>よじ</b> · 7時 <b>しちじ</b> · 9時 <b>くじ</b>." },
+              { type: "table", head: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], rows: [
+                ["いっぷん", "にふん", "さんぷん", "よんぷん", "ごふん", "ろっぷん", "ななふん", "はっぷん", "きゅうふん", "じゅっぷん"]
+              ]},
+              { type: "p", text: "半 et demie · 午前 matin (a.m.) · 午後 après-midi (p.m.) · 〜前 moins · ちょうど pile" },
+              { type: "ex", items: [
+                ["今、何時ですか。— 午後3時半です。", "Quelle heure est-il ? — 15 h 30."],
+                ["10時5分前", "9 h 55"]
+              ]}
             ]}
           ]
         },
         {
           id: "v-personnes", src: "L8 · L11 · L28 · L33", title: "Famille, métiers, décrire",
-          summary: "Parler des gens.",
+          summary: "Ma famille / celle des autres, les métiers, le physique et le caractère.",
           cards: [
-            { title: "Famille (moi / autrui)", blocks: [
+            { title: "La famille", blocks: [
+              { type: "p", text: "Mots humbles pour sa famille, respectueux (お〜さん) pour celle des autres." },
               { type: "table", head: ["", "Ma famille", "Autrui"], rows: [
-                ["Mère / Père", "母 / 父", "お母さん / お父さん"],
-                ["Grand frère / sœur", "兄 / 姉", "お兄さん / お姉さん"],
-                ["Petit frère / sœur", "弟 / 妹", "弟さん / 妹さん"],
-                ["Grands-parents", "祖父 / 祖母", "おじいさん / おばあさん"],
-                ["Mari / Femme", "夫 / 妻", "ご主人 / 奥さん"]
-              ]}
+                ["Famille", "家族", "ご家族"],
+                ["Parents", "両親 (りょうしん)", "ご両親"],
+                ["Mère / Père", "母 (はは) / 父 (ちち)", "お母さん / お父さん"],
+                ["Frères et sœurs", "兄弟 (きょうだい)", "ご兄弟"],
+                ["Grand frère / sœur", "兄 (あに) / 姉 (あね)", "お兄さん / お姉さん"],
+                ["Petit frère / sœur", "弟 (おとうと) / 妹 (いもうと)", "弟さん / 妹さん"],
+                ["Grand-père / mère", "祖父 (そふ) / 祖母 (そぼ)", "おじいさん / おばあさん"],
+                ["Oncle / Tante", "おじ / おば", "おじさん / おばさん"],
+                ["Mari / Femme", "夫 (おっと) / 妻 (つま)", "ご主人 / 奥さん"],
+                ["Enfant", "子供", "お子さん"],
+                ["Fils / Fille", "息子 (むすこ) / 娘 (むすめ)", "息子さん / 娘さん"]
+              ]},
+              { type: "ex", items: [
+                ["何人家族ですか。— 4人家族です。", "Vous êtes combien dans votre famille ? — 4."],
+                ["お母さんは先生ですか。— いいえ、母は医者です。", "Votre mère est prof ? — Non, ma mère est médecin."]
+              ]},
+              { type: "trap", text: "おじいさん (grand-père) ≠ おじさん (oncle). On appelle ses aînés par la forme respectueuse (お母さん！), les cadets par leur prénom." }
             ]},
-            { title: "Métiers", blocks: [
-              { type: "p", text: "会社員 employé · エンジニア · 研究者 chercheur · 医者 médecin · 教師 enseignant · 学生" },
-              { type: "ex", items: [["お仕事は何ですか。— エンジニアです。", "Votre métier ? — Ingénieur."]] }
+            { title: "Métiers et bureau", blocks: [
+              { type: "table", head: ["Métier", "Sens", "Métier", "Sens"], rows: [
+                ["会社員", "employé", "研究者", "chercheur"],
+                ["エンジニア", "ingénieur", "医者", "médecin"],
+                ["看護師", "infirmier", "教師", "enseignant (soi)"],
+                ["弁護士", "avocat", "公務員", "fonctionnaire"],
+                ["店員", "vendeur", "学生", "étudiant"]
+              ]},
+              { type: "p", text: "Bureau : 机 bureau · 椅子 chaise · パソコン · 紙 papier · ペン · 鉛筆 crayon · 消しゴム gomme · ノート cahier · はさみ ciseaux · ホチキス agrafeuse · 本棚 étagère" },
+              { type: "ex", items: [
+                ["お仕事は何ですか。— エンジニアです。", "Votre métier ? — Ingénieur."],
+                ["銀行で働いています。", "Je travaille dans une banque."],
+                ["ペンを貸してください。", "Prêtez-moi un stylo, s'il vous plaît."]
+              ]},
+              { type: "trap", text: "Pas de 先生 pour soi-même : 教師です." }
             ]},
-            { title: "Décrire", blocks: [
+            { title: "Décrire une personne", blocks: [
               { type: "table", head: ["Physique", "Caractère"], rows: [
-                ["背が高い / 低い", "優しい gentil · 面白い drôle"],
-                ["髪が長い / 短い", "明るい joyeux · 親切な aimable"],
-                ["痩せている / 太っている", "真面目な sérieux"]
+                ["背が高い / 低い (grand / petit)", "優しい gentil"],
+                ["髪が長い / 短い", "面白い drôle"],
+                ["目が大きい", "明るい joyeux"],
+                ["痩せている mince", "厳しい strict"],
+                ["太っている gros", "親切な aimable"],
+                ["眼鏡をかけている", "真面目な sérieux · 元気な en forme"]
+              ]},
+              { type: "ex", items: [
+                ["優しくて面白い人", "une personne gentille et drôle"],
+                ["真面目で親切な人", "une personne sérieuse et aimable"]
               ]}
             ]}
           ]
         },
         {
           id: "v-vetements", src: "L34 · L35", title: "Couleurs et vêtements",
-          summary: "6 couleurs en い, les autres + の ; les verbes « porter ».",
+          summary: "6 couleurs en い, les autres + の ; porter, enlever.",
           cards: [
             { title: "Couleurs", blocks: [
-              { type: "rule", text: "Seulement 6 en い : 赤い 青い 白い 黒い 黄色い 茶色い. Les autres = nom + の." },
+              { type: "table", head: ["Adjectifs en い", "Noms (+ の)"], rows: [
+                ["赤い rouge · 青い bleu", "緑 vert · 紫 violet"],
+                ["白い blanc · 黒い noir", "ピンク · グレー · オレンジ"],
+                ["黄色い jaune · 茶色い marron", ""]
+              ]},
               { type: "ex", items: [
-                ["赤い車 · 緑のセーター · ピンクの靴", "voiture rouge · pull vert · chaussures roses"],
+                ["赤い車 · 緑のセーター", "voiture rouge · pull vert"],
                 ["青が好きです。", "J'aime le bleu. (couleur = nom)"]
               ]},
               { type: "trap", text: "緑いシャツ ❌ · 白いの帽子 ❌ · jamais な avec une couleur." }
             ]},
-            { title: "« Porter »", blocks: [
+            { title: "Porter, enlever", blocks: [
               { type: "table", head: ["Verbe", "Pour", "Exemples"], rows: [
-                ["着る", "haut du corps", "シャツ, コート"],
-                ["はく", "bas, pieds", "ズボン, スカート, 靴"],
+                ["着る (ichidan)", "haut du corps, corps entier", "シャツ · セーター · コート · 着物"],
+                ["はく (godan)", "bas du corps, pieds", "ズボン · スカート · 靴 · 靴下"],
                 ["かぶる", "tête", "帽子"],
                 ["かける", "lunettes", "眼鏡"],
-                ["する", "accessoires", "ネクタイ, 時計"]
+                ["する / つける", "accessoires, bijoux", "ネクタイ · 時計をする · 指輪をつける"]
               ]},
-              { type: "p", text: "Toujours en ている pour décrire : 帽子をかぶっている人." }
+              { type: "p", text: "Enlever : 脱ぐ (vêtements) · 外す (lunettes, accessoires). Pour décrire, toujours ている : 赤いシャツを着ている人." }
             ]}
           ]
         },
         {
-          id: "v-lieux", src: "L16 · L29 · L37 · L39", title: "École, bureau, quotidien, Japon",
-          summary: "Lieux et objets de tous les jours.",
+          id: "v-ecole", src: "L16 · L39", title: "École et journée",
+          summary: "L'école, les moments de la journée, la routine.",
           cards: [
-            { title: "École et bureau", blocks: [
-              { type: "p", text: "学校 · 大学 · 教室 · 図書館 · 寮 · 授業 cours · 宿題 devoirs · 試験 examen · 勉強する · 習う apprendre" },
-              { type: "p", text: "机 · 椅子 · パソコン · 紙 · ペン · 鉛筆 · ノート · 本棚" }
+            { title: "L'école", blocks: [
+              { type: "table", head: ["Lieux", "Personnes", "Activités", "Verbes"], rows: [
+                ["学校 école", "先生 professeur", "授業 cours", "勉強する étudier"],
+                ["大学 université", "学生 étudiant", "宿題 devoirs", "教える enseigner"],
+                ["教室 salle", "生徒 élève", "試験 · テスト examen", "習う apprendre"],
+                ["図書館 bibliothèque", "留学生 étudiant étranger", "休み vacances, pause", "分かる comprendre"],
+                ["寮 résidence", "クラスメート", "", ""]
+              ]}
             ]},
-            { title: "Journée", blocks: [
-              { type: "p", text: "朝 · 昼 · 夕方 · 夜 · 起きる · 顔を洗う · 歯を磨く · シャワーを浴びる · 出かける · 寝る" }
+            { title: "La journée", blocks: [
+              { type: "table", head: ["Moments", "Actions"], rows: [
+                ["朝 matin · 朝ご飯", "起きる · 顔を洗う · 歯を磨く"],
+                ["昼 midi · 昼ご飯", "シャワーを浴びる · お風呂に入る"],
+                ["夕方 fin d'après-midi", "着替える se changer · 出かける sortir · 家を出る"],
+                ["晩・夜 soir · 晩ご飯", "帰る · 寝る"]
+              ]},
+              { type: "ex", items: [
+                ["毎朝7時に起きて、顔を洗って、朝ご飯を食べます。", "Chaque matin, je me lève à 7 h, je me lave le visage et je prends le petit-déjeuner."],
+                ["大学に行って、それから友達と昼ご飯を食べました。", "Je suis allé à la fac, ensuite j'ai déjeuné avec un ami."]
+              ]}
+            ]}
+          ]
+        },
+        {
+          id: "v-japon", src: "L37 · L38", title: "Le Japon et le voyage",
+          summary: "Régions, préfectures, vocabulaire du voyage.",
+          cards: [
+            { title: "Le territoire", blocks: [
+              { type: "p", text: "47 préfectures (都道府県) : 1 都 (東京都) · 1 道 (北海道) · 2 府 (大阪府, 京都府) · 43 県 (奈良県, 沖縄県…)." },
+              { type: "table", head: ["Région", "Repères"], rows: [
+                ["北海道", "札幌, nord, neige"],
+                ["東北", "仙台, nord-est de Honshū"],
+                ["関東", "東京, 横浜"],
+                ["中部", "名古屋, 富士山, Alpes japonaises"],
+                ["近畿 / 関西", "大阪, 京都, 奈良, 神戸"],
+                ["中国", "広島, 岡山"],
+                ["四国", "la plus petite des 4 grandes îles"],
+                ["九州・沖縄", "福岡, sud, îles"]
+              ]},
+              { type: "p", text: "4 grandes îles : 北海道 · 本州 · 四国 · 九州. Points cardinaux : 北 nord · 南 sud · 東 est · 西 ouest." },
+              { type: "ex", items: [["大阪出身です。", "Je suis originaire d'Osaka."]] }
             ]},
-            { title: "Japon et voyage", blocks: [
-              { type: "p", text: "北海道 · 関東 (東京) · 関西 (大阪, 京都, 奈良) · 九州 · 〜出身 originaire de" },
-              { type: "p", text: "旅行 · 観光 · 予約 · 空港 · 切符 · 荷物 · お土産" }
+            { title: "Voyage", blocks: [
+              { type: "table", head: ["Mot", "Sens", "Mot", "Sens"], rows: [
+                ["旅行(する)", "voyage", "観光(する)", "tourisme"],
+                ["予約(する)", "réservation", "旅館", "auberge japonaise"],
+                ["ホテル", "hôtel", "空港", "aéroport"],
+                ["切符", "billet", "荷物", "bagages"],
+                ["お土産", "souvenir", "地図", "carte"],
+                ["写真を撮る", "prendre une photo", "", ""]
+              ]},
+              { type: "ex", items: [["京都にお寺を見に行きました。", "Je suis allé à Kyoto voir des temples. (〜に行く : voir Verbes)"]] }
             ]}
           ]
         }
