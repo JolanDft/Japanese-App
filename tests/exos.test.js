@@ -1,7 +1,7 @@
-// node tests/exos.test.js : vérifie la conjugaison, la comparaison des réponses et toutes les phrases générées
-const assert = require("node:assert");
-require("../data/fiches.js"); require("../data/exos.js");
-const { ids, series, make, same, ruby, kanji, kana, verb, te, vol, adj, ADJ, plain } = EXOS;
+// node tests/exos.test.js : conjugaison, comparaison des réponses, fiches, banque de phrases, recettes, vocabulaire
+const assert = require("node:assert"), fs = require("node:fs");
+for (const f of ["fiches", "phrases", "mots", "exos"]) require(`../data/${f}.js`);
+const { points, series, sentence, ask, voc, BANK, same, ruby, kanji, kana, verb, te, vol, adj, ADJ, plain } = EXOS;
 
 for (const [got, want] of [
   [verb("行(い)く", 1, { past: true }), "行(い)った"], [verb("会(あ)う", 1, { neg: true }), "会(あ)わない"], [verb("ある", 1, { neg: true }), "ない"],
@@ -13,26 +13,43 @@ for (const [got, want] of [
 ]) assert.equal(got, want);
 
 for (const [typed, ref, want] of [
-  ["友達に会った。", "友達(ともだち)[に]会(あ)った", true], ["ともだちに会った", "友達(ともだち)[に]会(あ)った", true], ["友達を会った", "友達(ともだち)[に]会(あ)った", false],
-  ["３人います", "三人(さんにん)います", true], ["12時に", "12時(じゅうにじ)に", true], ["二十分", "20分(にじゅっぷん)", true],
-  ["学生ではありません", "学生(がくせい)じゃないです", true], ["高くありませんでした", "高(たか)くなかったです", true], ["高かった", "高(たか)い", false]
+  ["友達に会った。", "友達(ともだち)[に]{会(あ)った|会(あ)う}", true], ["ともだちに会った", "友達(ともだち)[に]会(あ)った", true], ["友達を会った", "友達(ともだち)[に]会(あ)った", false],
+  ["東京へ行く", "東京(とうきょう)[に/へ]行(い)く", true], ["３人います", "三人(さんにん)います", true], ["12時に", "12時(じゅうにじ)に", true], ["二十分", "20分(にじゅっぷん)", true],
+  ["学生ではありません", "学生(がくせい)じゃないです", true], ["高くありませんでした", "高(たか)くなかったです", true], ["一時間くらい", "一時間(いちじかん)ぐらい", true], ["高かった", "高(たか)い", false]
 ]) assert.equal(same(typed, [ref]), want, typed);
 
-assert.deepEqual([...ids].sort(), FICHES.map(f => f.id).sort());
-for (const f of FICHES) assert(!/[一-龯]\(|undefined/.test(ruby(JSON.stringify(f)).replace(/<ruby>.*?<\/ruby>/g, "")), f.id);
+const words = s => voc(s).words.map(w => kanji(w[0]));
+assert.deepEqual(words("パンを買(か)いました"), ["パン", "買う"]); assert.deepEqual(words("窓(まど)が開(あ)いている"), ["窓", "開く"]); assert.deepEqual(words("友達(ともだち)が来(こ)なかった"), ["友達", "来る"]);
 
-for (const id of ids) {
-  const uniq = new Set();
-  for (let i = 0; i < 4000; i++) {
-    const q = make(id, i % 2 ? "prod" : "comp"), all = [q.q, q.a, q.hint || "", q.reg, q.why, q.jp, ...q.voc.flat()].join(" ");
-    assert(!/undefined|null|NaN|\[object/.test(all), id + all);
-    assert(!/[一-龯]/.test(plain(q.jp).replace(/[一-龯々0-9]+\([ぁ-んー]+\)/g, "")), `lecture manquante ${id} ${q.jp}`);
-    assert(!/[぀-ヿ一-龯]/.test((q.mode === "comp" ? q.a : q.hint || (q.jpQ ? "" : q.q)).replace(/「|」|ている|forme て|volitif/g, "")), `japonais dans le français ${id} ${q.q} ${q.a}`);
-    assert(!/(^|[ '])(je|ne|me|te|se|de|que) [aeiouéêy]|  | [.,]/i.test(q.mode === "comp" ? q.a : q.jpQ ? "" : q.q), `élision ${id} ${q.q} ${q.a}`);
-    if (q.ok) assert(same(kanji(q.a), q.ok) && same(kana(q.a), q.ok), `réponse refusée ${id} ${q.a}`);
-    uniq.add(q.q);
+const bare = s => plain(s).replace(/[一-龯々0-9]+\([ぁ-んー]+\)/g, "");
+for (const f of FICHES) assert(!/[一-龯]\(|undefined/.test(ruby(JSON.stringify(f)).replace(/<ruby>.*?<\/ruby>/g, "")), f.id);
+assert.deepEqual([...points].sort(), Object.keys(POINTS).sort());
+for (const l of fs.readFileSync(__dirname + "/erreurs.md", "utf8").split("\n").filter(l => /^\| \d/.test(l))) assert(POINTS[l.split("|")[5].trim()], `point inconnu dans erreurs.md : ${l}`);
+
+/* Une phrase est bonne si : lectures partout, vocabulaire trouvé, au moins deux notions, français propre */
+function check(q) {
+  const id = `${q.tags} : ${q.jp} | ${q.fr}`;
+  assert(!/undefined|\bnull\b|NaN|\[object|\$\{/.test(q.jp + q.fr), id);
+  assert(!/[一-龯]/.test(bare(q.jp)), `lecture manquante ${id}`);
+  assert(q.tags.every(t => POINTS[t]), `point inconnu ${id}`);
+  assert(new Set(q.tags.map(t => t.split(".")[0])).size > 1, `une seule notion ${id}`);
+  assert.deepEqual(voc(q.jp).missing, [], `mot absent de data/mots.js ${id}`);
+  assert(!/[぀-ヿ一-龯]/.test(q.fr.replace(/ている|たい/g, "")), `japonais dans le français ${id}`);
+  assert(!/(^|[ '])(je|ne|me|te|se|de|que) [aeiouéêy](?!nze)|  | [.,]/i.test(q.fr), `élision ${id}`);
+  for (const mode of ["prod", "comp"]) {
+    const a = ask(q, q.tags[0], mode);
+    assert(same(kanji(a.jp), a.ok) && same(kana(a.jp), a.ok), `réponse refusée ${id}`);
+    if (a.parts) for (const h of a.parts.filter(p => p.ok)) assert(same(kanji(h.ok[0]), h.ok) && h.ok[0] !== h.dict, `trou ${id}`);
   }
-  console.log(id.padEnd(10), uniq.size, "questions différentes sur 4000 tirées");
 }
-for (const p of [0, 30, 100]) assert.equal(series(ids, 20, p).filter(q => q.mode === "prod").length, p / 5);
-console.log("OK");
+BANK.forEach(check);
+let total = 0;
+for (const id of points) {
+  const uniq = new Set();
+  for (let i = 0; i < 600; i++) { const q = sentence(id, false); assert(q.tags.includes(id)); check(q); uniq.add(q.jp); }
+  assert(uniq.size > 10, `trop peu de phrases ${id}`); total += uniq.size;
+}
+for (const p of [0, 30, 100]) assert.equal(series(points, 20, p).filter(q => q.mode === "prod").length, p / 5);
+/* Le poids fait bien revenir un point fragile */
+assert(series(points, 400, 50, t => t === "wo.objet" ? 100 : 1).filter(q => q.id === "wo.objet").length > 40);
+console.log(`OK : ${BANK.length} phrases dans la banque, ${total} phrases différentes sur ${points.length * 600} fabriquées`);

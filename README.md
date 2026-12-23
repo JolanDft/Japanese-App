@@ -2,9 +2,10 @@
 
 Révision de la grammaire du Bootcamp N5 d'Obi Senpai. Site statique, sans build, servi par GitHub Pages.
 
-- **Fiches** (`data/fiches.js`) : sens, comment l'appliquer, exemples, piège.
-- **Exercices** (`data/exos.js`) : questions fabriquées au hasard, en production (français → japonais) et en compréhension (japonais → français). On choisit les notions, le nombre de questions et la proportion.
+- **Fiches** (`data/fiches.js`) : 28 notions rangées en 6 types, avec tous leurs cas, des exemples et les pièges.
+- **Exercices** : production (français → japonais) et compréhension. Chaque phrase mélange plusieurs notions. Deux sources : des recettes qui fabriquent des phrases (`data/exos.js`) et une banque écrite à la main (`data/phrases.js`). Le vocabulaire affiché vient de `data/mots.js`.
+- **Bilan** : points à travailler, progression et erreurs des tests (`tests/erreurs.md`). Gardé dans le navigateur.
 
-Notation du japonais dans les données : `漢字(かんじ)` donne la lecture ; `[を]` marque une particule qui peut être cachée.
+Notation du japonais dans les données : `漢字(かんじ)` donne la lecture ; `[を]` marque une particule à trouver ; `[に/へ]` accepte les deux ; `{飲(の)みました|飲(の)む}` marque un verbe à conjuguer.
 
 Vérifier : `node tests/exos.test.js`

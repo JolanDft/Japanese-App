@@ -1,6 +1,8 @@
-/* Générateur d'exercices. Chaque notion fabrique des paires { jp, fr } au hasard :
-   production = fr → jp, compréhension = jp → fr.
-   Notation japonaise : 漢字(かな) = lecture ; [は] = particule qu'on peut cacher. */
+/* Fabrique d'exercices. Deux sources, mélangées :
+   1. des recettes (R), une par point de grammaire : elles assemblent des phrases au hasard, donc presque sans limite ;
+   2. la banque écrite à la main (data/phrases.js).
+   Chaque phrase mélange au moins deux notions et porte la liste de ses points (tags = clés de POINTS, data/fiches.js).
+   Notation : 漢字(かな) = lecture ; [は] = particule à trouver ; [に/へ] = へ accepté ; {飲(の)みました|飲(の)む} = verbe à conjuguer. */
 (() => {
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
@@ -9,7 +11,8 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 
 /* ───────── Lecture, furigana, comparaison ───────── */
 const RUN = /([一-龯々0-9]+)\(([ぁ-んー]+)\)/g;
-const plain = s => s.replace(/[\[\]]/g, "");
+/* {飲(の)みました|飲(の)む} → la forme conjuguée ; [に/へ] → に */
+const plain = s => s.replace(/\{([^|}]*)\|[^}]*\}/g, "$1").replace(/\[([^\]/]+)[^\]]*\]/g, "$1");
 const ruby = s => plain(s).replace(RUN, "<ruby>$1<rt>$2</rt></ruby>");
 const kanji = s => plain(s).replace(RUN, "$1");
 const kana = s => plain(s).replace(RUN, "$2");
@@ -19,11 +22,13 @@ const norm = s => s.normalize("NFKC")
   .replace(new RegExp(`([${NUM}]?)十([${NUM}]?)`, "g"), (_, a, b) => (a ? NUM.indexOf(a) + 1 : 1) * 10 + (b ? NUM.indexOf(b) + 1 : 0))
   .replace(new RegExp(`[${NUM}]`, "g"), c => NUM.indexOf(c) + 1)
   .replace(/[\s、。,.?!「」・~〜]/g, "")
+  .replace(/(?<=[間分年月回日人んつ])くらい/g, "ぐらい").replace(/どっち/g, "どちら")
   .replace(/では(?=ない|なかった|ありません)/g, "じゃ")
   .replace(/(じゃ|く)ありませんでした/g, "$1なかったです")
   .replace(/(じゃ|く)ありません/g, "$1ないです");
 /* Accepte chaque mot en kanji ou en kana. */
-const matcher = s => new RegExp("^" + plain(s).split(/([一-龯々0-9]+\([ぁ-んー]+\))/).map(x => {
+const matcher = s => new RegExp("^" + s.replace(/\{([^|}]*)\|[^}]*\}/g, "$1").split(/([一-龯々0-9]+\([ぁ-んー]+\)|\[[^\]]+\])/).map(x => {
+  if (x[0] === "[") return `(?:${x.slice(1, -1).replaceAll("/", "|")})`;
   const m = x.match(/^(.+)\((.+)\)$/);
   return m ? `(?:${norm(m[1])}|${m[2]})` : norm(x);
 }).join("") + "$");
@@ -63,10 +68,6 @@ const da = (w, o = {}) => w + (o.neg ? (o.past ? "じゃなかった" : "じゃ�
 const adj = (a, o) => a.k === "i" ? adjI(a.jp, o) : da(a.jp, o);
 const teiru = (v, g, o) => verb(te(v, g) + "いる", 2, o);
 
-const NAMES = o => `${o.past ? "passé" : "présent"}${o.neg ? " négatif" : ""}, ${o.pol ? "poli" : "neutre"}`;
-const forms = pol => ({ past: coin(), neg: coin(), pol: pol ?? coin() });
-const notBase = pol => { let o; do o = forms(pol); while (!o.past && !o.neg && !o.pol); return o; };
-
 const whyVerb = (v, g, o) => {
   const e = v.at(-1), i = END.indexOf(e);
   if (isKuru(v)) return "来る est irrégulier : こない, きた, きます. Jamais de っ.";
@@ -99,9 +100,14 @@ const F = { // je, il, nous, vous, participe
   arriver: er("arriv"), monter: er("mont"), emporter: er("emport"), apporter: er("apport"),
   emmener: ["emmène", "emmène", "emmenons", "emmenez", "emmené"], amener: ["amène", "amène", "amenons", "amenez", "amené"],
   "se promener": ["promène", "promène", "promenons", "promenez", "promené"], perdre: ["perds", "perd", "perdons", "perdez", "perdu"],
-  gagner: er("gagn"), chanter: er("chant"), habiter: er("habit")
+  gagner: er("gagn"), chanter: er("chant"), habiter: er("habit"), passer: er("pass"), emprunter: er("emprunt"), rendre: ["rends", "rend", "rendons", "rendez", "rendu"],
+  envoyer: ["envoie", "envoie", "envoyons", "envoyez", "envoyé"], retirer: er("retir"), réserver: er("réserv"), apprendre: ["apprends", "apprend", "apprenons", "apprenez", "appris"],
+  chercher: er("cherch"), voyager: er("voyag", "e"), "se amuser": er("amus"), "se reposer": er("repos"), danser: er("dans"), laver: er("lav"), aider: er("aid"), téléphoner: er("téléphon"),
+  demander: er("demand"), gravir: ["gravis", "gravit", "gravissons", "gravissez", "gravi"], éteindre: ["éteins", "éteint", "éteignons", "éteignez", "éteint"], allumer: er("allum"), montrer: er("montr"),
+  brosser: er("bross"), fumer: er("fum"), toucher: er("touch"), entrer: er("entr"), "se asseoir": ["assieds", "assied", "asseyons", "asseyez", "assis"], garer: er("gar"), cuisiner: er("cuisin"),
+  "se coucher": er("couch"), dessiner: er("dessin"), loger: er("log", "e"), utiliser: er("utilis"), payer: ["paie", "paie", "payons", "payez", "payé"], couper: er("coup"), expliquer: er("expliqu")
 };
-const ETRE = new Set(["aller", "venir", "rentrer", "sortir", "descendre", "arriver", "monter", "se lever"]);
+const ETRE = new Set(["aller", "venir", "rentrer", "sortir", "descendre", "arriver", "monter", "entrer", "se coucher", "se lever", "se amuser", "se reposer", "se asseoir", "se promener"]);
 const WHO = {
   je: ["suis", "ai", "vais", "me"], tu: ["es", "as", "vas", "te"], il: ["est", "a", "va", "se"],
   on: ["est", "a", "va", "se"], vous: ["êtes", "avez", "allez", "vous"]
@@ -115,7 +121,7 @@ const inf = (a, s = "je") => a.inf.replace(/^se /, WHO[s][3] + " ") + " " + comp
 function fr(a, s, t, neg, x = {}) {
   const [je, il, , vous, pp] = F[a.inf], refl = a.inf.startsWith("se "), etre = ETRE.has(a.inf), w = WHO[s];
   const conj = s === "je" ? je : s === "vous" ? vous : s === "tu" ? (je === "vais" ? "vas" : je.endsWith("e") ? je + "s" : je) : il;
-  const part = pp + (etre ? (s === "on" ? "s" : "") : ({ f: "e", mp: pp.endsWith("s") ? "" : "s", fp: "es" })[x.agr] || "");
+  const part = pp + (etre ? (s === "on" ? "s" : x.fem ? "e" : "") : ({ f: "e", mp: pp.endsWith("s") ? "" : "s", fp: "es" })[x.agr] || "");
   const core = {
     pres: [conj, ""], past: [w[etre ? 0 : 1], part], fut: [w[2], inf({ inf: a.inf }, s)],
     saidPast: [etre ? "était" : "avait", part], saidFut: ["allait", inf({ inf: a.inf }, s)]
@@ -124,603 +130,868 @@ function fr(a, s, t, neg, x = {}) {
   return elide([x.name || s, neg && "ne", pron, core[0], neg && "pas", core[1], x.noObj ? a.c : comp(a, neg)].filter(Boolean).join(" "));
 }
 
-/* ───────── Actions ───────── */
-const P = { // lieux : japonais, « à la… », nom seul
-  bib: ["図書館(としょかん)", "à la bibliothèque", "la bibliothèque"], ch: ["部屋(へや)", "dans ma chambre", "la chambre"],
-  cafe: ["カフェ", "au café", "le café (lieu)"], resto: ["レストラン", "au restaurant", "le restaurant"],
-  parc: ["公園(こうえん)", "au parc", "le parc"], gare: ["駅(えき)", "à la gare", "la gare"],
-  fac: ["大学(だいがく)", "à la fac", "la fac"], mais: ["家(いえ)", "à la maison", "la maison"],
-  mer: ["海(うみ)", "à la mer", "la mer"], pisc: ["プール", "à la piscine", "la piscine"],
-  grand: ["デパート", "au grand magasin", "le grand magasin"], kyo: ["京都(きょうと)", "à Kyoto", "Kyoto"],
-  tok: ["東京(とうきょう)", "à Tokyo", "Tokyo"], osa: ["大阪(おおさか)", "à Osaka", "Osaka"]
+/* ───────── Actions ─────────
+   nom[particule]verbe | groupe | infinitif | objet ou complément | genre (vide = complément) | lieux | étiquettes
+   prog = en cours · like = aimer · que = devient un nom décrit · hob = passe-temps · inv = inviter · go = aller faire · can = savoir faire
+   freq = tant de fois · dur = pendant des années · long = pendant des heures · solo = pas « avec un ami » · move = déplacement · line = trajet
+   ask = demander · offer = offrir son aide · may = demander la permission · exp = expérience · soir = pas le matin */
+const P = { // lieux : japonais, « à la… »
+  bib: ["図書館(としょかん)", "à la bibliothèque"], ch: ["部屋(へや)", "dans ma chambre"], cafe: ["喫茶店(きっさてん)", "au café"], resto: ["レストラン", "au restaurant"],
+  parc: ["公園(こうえん)", "au parc"], gare: ["駅(えき)", "à la gare"], fac: ["大学(だいがく)", "à la fac"], mais: ["家(いえ)", "à la maison"], mer: ["海(うみ)", "à la mer"],
+  pisc: ["プール", "à la piscine"], grand: ["デパート", "au grand magasin"], kyo: ["京都(きょうと)", "à Kyoto"], tok: ["東京(とうきょう)", "à Tokyo"], osa: ["大阪(おおさか)", "à Osaka"],
+  boul: ["会社(かいしゃ)", "au bureau"], sup: ["スーパー", "au supermarché"], kon: ["コンビニ", "au konbini"], cl: ["教室(きょうしつ)", "en classe"], poste: ["郵便局(ゆうびんきょく)", "à la poste"],
+  aero: ["空港(くうこう)", "à l'aéroport"], hot: ["ホテル", "à l'hôtel"], cine: ["映画館(えいがかん)", "au cinéma"], jap: ["日本(にほん)", "au Japon"], lib: ["本屋(ほんや)", "à la librairie"], mont: ["山(やま)", "à la montagne"]
 };
 const A = {};
-/* jp, particule, verbe, groupe, infinitif, objet (o) ou complément (c), genre, lieux, étiquettes
-   go = « aller faire » · inv = inviter · prog = en cours · like = aimer · rel = devient un nom · gen = phrase libre */
-const act = (id, n, p, v, g, i, o, gd, pl, tags, why) =>
-  A[id] = { id, n, p, v, g, inf: i, [gd ? "o" : "c"]: o, gd, pl: (pl || "").split(" ").filter(Boolean), tags: tags.split(" "), why };
-act("livre", "本(ほん)", "を", "読(よ)む", 1, "lire", "un livre", "m", "bib ch cafe", "gen prog like rel que");
-act("manga", "漫画(まんが)", "を", "読(よ)む", 1, "lire", "des mangas", "mp", "ch cafe", "gen prog like rel que hob");
-act("journal", "新聞(しんぶん)", "を", "読(よ)む", 1, "lire", "le journal", "m", "cafe mais", "gen prog rel");
-act("mus", "音楽(おんがく)", "を", "聞(き)く", 1, "écouter", "de la musique", "f", "ch mais", "gen prog like rel que hob");
-act("film", "映画(えいが)", "を", "見(み)る", 2, "voir", "un film", "m", "kyo", "gen go inv like rel que hob");
-act("tele", "テレビ", "を", "見(み)る", 2, "regarder", "la télé", "f", "ch mais", "gen prog like");
-act("cafe", "コーヒー", "を", "飲(の)む", 1, "boire", "du café", "m", "cafe mais", "gen go inv prog rel que");
-act("the", "お茶(ちゃ)", "を", "飲(の)む", 1, "boire", "du thé", "m", "cafe mais", "gen go inv prog rel que");
-act("sushi", "寿司(すし)", "を", "食(た)べる", 2, "manger", "des sushis", "mp", "resto tok osa", "gen go inv prog like rel que");
-act("ramen", "ラーメン", "を", "食(た)べる", 2, "manger", "des ramens", "mp", "resto tok", "gen go inv prog like rel que");
-act("lettre", "手紙(てがみ)", "を", "書(か)く", 1, "écrire", "une lettre", "f", "ch cafe", "gen prog rel que");
-act("souv", "お土産(みやげ)", "を", "買(か)う", 1, "acheter", "des souvenirs", "mp", "gare kyo", "gen go rel que");
-act("vet", "服(ふく)", "を", "買(か)う", 1, "acheter", "des vêtements", "mp", "grand tok", "gen go like rel que");
-act("photo", "写真(しゃしん)", "を", "撮(と)る", 1, "prendre", "des photos", "fp", "parc kyo mer", "gen go inv prog like rel que hob");
-act("devoirs", "宿題(しゅくだい)", "を", "する", 3, "faire", "les devoirs", "mp", "bib ch", "gen prog");
-act("jap", "日本語(にほんご)", "を", "勉強(べんきょう)する", 3, "étudier", "le japonais", "m", "bib fac", "gen prog like dur");
-act("sport", "スポーツ", "を", "する", 3, "faire", "du sport", "m", "parc fac", "gen inv like hob freq");
-act("tennis", "テニス", "を", "する", 3, "jouer", "au tennis", "", "parc fac", "gen go inv prog like hob freq dur");
-act("jouer", "", "", "遊(あそ)ぶ", 1, "jouer", "", "", "parc mer", "gen go inv prog like");
-act("trav", "", "", "働(はたら)く", 1, "travailler", "", "", "resto fac tok", "gen prog dur");
-act("nager", "", "", "泳(およ)ぐ", 1, "nager", "", "", "mer pisc", "gen go inv prog like hob can freq");
-act("courir", "", "", "走(はし)る", 1, "courir", "", "", "parc", "gen inv prog like hob freq", "走る : godan déguisé (走った, 走らない).");
-act("dormir", "", "", "寝(ね)る", 2, "dormir", "", "", "ch mais", "gen prog like");
-act("gateau", "ケーキ", "を", "作(つく)る", 1, "préparer", "un gâteau", "m", "mais", "gen inv prog like rel que hob");
-act("diner", "晩(ばん)ご飯(はん)", "を", "作(つく)る", 1, "préparer", "le dîner", "m", "mais", "gen prog");
-act("chant", "歌(うた)", "を", "歌(うた)う", 1, "chanter", "une chanson", "f", "parc", "gen inv prog like can");
-act("ranger", "部屋(へや)", "を", "掃除(そうじ)する", 3, "ranger", "la chambre", "f", "", "gen prog");
-const wParc = "On parcourt ce lieu → を.", wQuit = "Lieu qu'on quitte → を.";
-act("pont", "橋(はし)", "を", "渡(わた)る", 1, "traverser", "le pont", "m", "", "gen line", wParc);
-act("rue", "道(みち)", "を", "歩(ある)く", 1, "marcher", "dans la rue", "", "", "gen line", wParc);
-act("prom", "公園(こうえん)", "を", "散歩(さんぽ)する", 3, "se promener", "dans le parc", "", "", "gen line", wParc);
-act("sortir", "家(いえ)", "を", "出(で)る", 2, "sortir", "de la maison", "", "", "gen line", wQuit);
-act("desc", "電車(でんしゃ)", "を", "降(お)りる", 2, "descendre", "du train", "", "", "gen line", wQuit);
-act("voirami", "友達(ともだち)", "に", "会(あ)う", 1, "voir", "un ami", "m", "gare cafe fac", "gen go solo ni", "会う demande に (jamais を).");
-act("voirprof", "先生(せんせい)", "に", "会(あ)う", 1, "voir", "le prof", "m", "fac bib", "gen go solo ni", "会う demande に (jamais を).");
-act("parprof", "先生(せんせい)", "に", "話(はな)す", 1, "parler", "au prof", "", "fac", "gen solo ni", "La personne visée → に.");
-act("bus", "バス", "を", "待(ま)つ", 1, "attendre", "le bus", "m", "gare", "gen solo prog");
-act("ami", "友達(ともだち)", "を", "待(ま)つ", 1, "attendre", "un ami", "m", "gare parc cafe", "gen solo prog");
-act("train", "電車(でんしゃ)", "に", "乗(の)る", 1, "prendre", "le train", "m", "", "gen ni", "乗る (monter dans) demande に.");
-act("bain", "お風呂(ふろ)", "に", "入(はい)る", 1, "prendre", "un bain", "m", "", "gen solo ni", "入る (entrer dans) demande に. Godan déguisé : 入った.");
-act("arriver", "駅(えき)", "に", "着(つ)く", 1, "arriver", "à la gare", "", "", "gen ni", "Point d'arrivée → に.");
-for (const k of ["kyo", "tok", "osa", "mer", "fac"]) act("a" + k, P[k][0], "に", "行(い)く", 1, "aller", P[k][1], "", "", "gen inv move ni", "Destination → に (ou へ).");
-act("rentrer", "家(いえ)", "に", "帰(かえ)る", 1, "rentrer", "à la maison", "", "", "gen move ni", "Destination → に. 帰る : godan déguisé (帰った, 帰らない).");
-act("rentfr", "フランス", "に", "帰(かえ)る", 1, "rentrer", "en France", "", "", "gen move ni", "Destination → に. 帰る : godan déguisé (帰った, 帰らない).");
-act("lever", "", "", "起(お)きる", 2, "se lever", "", "", "", "x");
-act("douche", "シャワー", "を", "浴(あ)びる", 2, "prendre", "une douche", "f", "", "x");
-act("petitdej", "朝(あさ)ご飯(はん)", "を", "食(た)べる", 2, "prendre", "le petit-déjeuner", "m", "", "x");
-act("fuji", "富士山(ふじさん)", "に", "登(のぼ)る", 1, "monter", "sur le mont Fuji", "", "", "x ni exp", "Point d'arrivée → に.");
-act("perdre", "田中(たなか)さん", "に", "負(ま)ける", 2, "perdre", "contre Tanaka", "", "", "x ni", "Perdre / gagner contre quelqu'un → に.");
-act("fen", "窓(まど)", "を", "開(あ)ける", 2, "ouvrir", "la fenêtre", "f", "", "offer ask");
-act("porte", "ドア", "を", "閉(し)める", 2, "fermer", "la porte", "f", "", "offer ask");
-act("bag", "荷物(にもつ)", "を", "持(も)つ", 1, "porter", "les bagages", "mp", "", "offer ask");
-act("venirfac", "大学(だいがく)", "に", "来(く)る", 3, "venir", "à la fac", "", "", "come");
-act("venirjp", "日本(にほん)", "に", "来(く)る", 3, "venir", "au Japon", "", "", "come");
-act("auto", "車(くるま)", "を", "運転(うんてん)する", 3, "conduire", "la voiture", "f", "", "can like");
-act("kanji", "漢字(かんじ)", "を", "読(よ)む", 1, "lire", "les kanjis", "mp", "", "can ask");
-act("parjp", "日本語(にほんご)", "を", "話(はな)す", 1, "parler", "japonais", "", "", "can like");
-const tag = t => Object.values(A).filter(a => a.tags.includes(t));
-
-/* Sens propre du verbe, quand le français de la phrase dit autrement (« prendre un bain » = entrer dans le bain) */
-const GLOSS = { "入(はい)る": "entrer", "乗(の)る": "monter (dans un transport)", "浴(あ)びる": "prendre (une douche)", "食(た)べる": "manger", "会(あ)う": "rencontrer, voir",
-  "見(み)る": "voir, regarder", "撮(と)る": "prendre (en photo)", "作(つく)る": "faire, préparer", "遊(あそ)ぶ": "jouer, s'amuser", "する": "faire", "出(で)る": "sortir, quitter", "歩(ある)く": "marcher" };
-const gloss = a => GLOSS[a.v] || a.inf;
-
-/* Verbes seuls, pour les exercices de conjugaison */
-const VERBS = [...new Map(Object.values(A).map(a => [a.v, [a.v, a.g, gloss(a)]])).values(),
-  ["急(いそ)ぐ", 1, "se dépêcher"], ["座(すわ)る", 1, "s'asseoir"], ["切(き)る", 1, "couper"], ["知(し)る", 1, "connaître"],
-  ["分(わ)かる", 1, "comprendre"], ["呼(よ)ぶ", 1, "appeler"], ["着(き)る", 2, "porter (un haut)"], ["教(おし)える", 2, "enseigner"],
-  ["ある", 1, "exister (objet)"], ["いる", 2, "exister (être vivant)"], ["死(し)ぬ", 1, "mourir"], ["貸(か)す", 1, "prêter"], ["住(す)む", 1, "habiter"]
-];
+for (const l of `
+livre|本(ほん)[を]読(よ)む|1|lire|un livre|m|bib ch cafe|prog like que inv
+roman|小説(しょうせつ)[を]読(よ)む|1|lire|un roman|m|bib cafe|prog like que hob
+manga|漫画(まんが)[を]読(よ)む|1|lire|des mangas|mp|ch cafe lib|prog like que hob may
+journal|新聞(しんぶん)[を]読(よ)む|1|lire|le journal|m|cafe mais|prog solo
+mus|音楽(おんがく)[を]聞(き)く|1|écouter|de la musique|f|ch mais|prog like que hob may long
+film|映画(えいが)[を]見(み)る|2|voir|un film|m|kyo cine|go inv like que
+drama|ドラマ[を]見(み)る|2|regarder|une série|f|ch mais|prog like que inv long
+tele|テレビ[を]見(み)る|2|regarder|la télé|f|ch mais|prog like may long
+cafe|コーヒー[を]飲(の)む|1|boire|du café|m|cafe mais|go inv prog que may
+the|お茶(ちゃ)[を]飲(の)む|1|boire|du thé|m|cafe mais|go inv prog may
+biere|ビール[を]飲(の)む|1|boire|de la bière|f|resto mais|go inv prog like exp
+sushi|寿司(すし)[を]食(た)べる|2|manger|des sushis|mp|resto tok osa|go inv prog like que exp
+ramen|ラーメン[を]食(た)べる|2|manger|des ramens|mp|resto tok|go inv prog like que exp
+gat2|お菓子(かし)[を]食(た)べる|2|manger|des gâteaux|mp|ch cafe|prog like que may
+sashimi|刺身(さしみ)[を]食(た)べる|2|manger|des sashimis|mp|resto|inv like exp
+lettre|手紙(てがみ)[を]書(か)く|1|écrire|une lettre|f|ch cafe|prog que exp
+mail|メール[を]書(か)く|1|écrire|un mail|m|boul cafe|prog que
+rapport|レポート[を]書(か)く|1|écrire|un rapport|m|bib boul|prog que solo long
+souv|お土産(みやげ)[を]買(か)う|1|acheter|des souvenirs|mp|gare kyo aero|go que
+vet|服(ふく)[を]買(か)う|1|acheter|des vêtements|mp|grand tok|go like que
+pain|パン[を]買(か)う|1|acheter|du pain|m|sup kon|que solo
+legume|野菜(やさい)[を]買(か)う|1|acheter|des légumes|mp|sup|que go solo
+chauss|靴(くつ)[を]買(か)う|1|acheter|des chaussures|fp|grand osa|go que
+billet|切符(きっぷ)[を]買(か)う|1|acheter|un billet|m|gare|que solo offer
+photo|写真(しゃしん)[を]撮(と)る|1|prendre|des photos|fp|parc kyo mer|go inv prog like que hob may ban
+devoirs|宿題(しゅくだい)[を]する|3|faire|les devoirs|mp|bib ch|prog solo
+jap|日本語(にほんご)[を]勉強(べんきょう)する|3|étudier|le japonais|m|bib fac|prog like dur inv long
+exam|試験(しけん)[を]受(う)ける|2|passer|un examen|m|fac|exp solo
+sport|スポーツ[を]する|3|faire|du sport|m|parc fac|inv like hob freq
+foot|サッカー[を]する|3|jouer|au foot||parc fac|go inv prog like hob freq dur may
+tennis|テニス[を]する|3|jouer|au tennis||parc fac|go inv prog like hob freq dur exp
+jeux|ゲーム[を]する|3|jouer|aux jeux vidéo||ch mais|inv prog like hob may long
+ski|スキー[を]する|3|faire|du ski|m|mont|go inv like exp
+jouer|遊(あそ)ぶ|1|s'amuser|||parc mer osa|go inv like may
+trav|働(はたら)く|1|travailler|||resto kon tok|prog dur long solo
+repos|休(やす)む|1|se reposer|||mais ch hot|inv may solo
+nager|泳(およ)ぐ|1|nager|||mer pisc|go inv prog like hob can freq may ban
+courir|走(はし)る|1|courir|||parc|inv prog like hob freq
+danser|踊(おど)る|1|danser|||osa parc|inv prog like can hob
+dormir|寝(ね)る|2|dormir|||ch mais hot|prog like may long solo
+coucher|寝(ね)る|2|se coucher||||x
+gateau|ケーキ[を]作(つく)る|1|préparer|un gâteau|m|mais|inv prog like que can exp
+cuisine|料理(りょうり)する|3|cuisiner|||mais|inv prog like hob can
+diner|晩(ばん)ご飯(はん)[を]作(つく)る|1|préparer|le dîner|m|mais|prog offer soir inv
+bento|お弁当(べんとう)[を]作(つく)る|1|préparer|un bento|m|mais|prog que can exp
+chant|歌(うた)[を]歌(うた)う|1|chanter|une chanson|f|parc|inv prog like can que
+piano|ピアノ[を]弾(ひ)く|1|jouer|du piano||mais|prog like hob can dur may
+guitare|ギター[を]弾(ひ)く|1|jouer|de la guitare||ch parc|prog like hob can dur
+dessin|絵(え)[を]描(か)く|1|dessiner||||parc ch|prog like que hob
+menage|部屋(へや)[を]掃除(そうじ)する|3|ranger|la chambre|f||prog offer solo
+lessive|洗濯(せんたく)する|3|faire|la lessive|f|mais|prog solo
+vaiss|お皿(さら)[を]洗(あら)う|1|laver|les assiettes|fp|mais|prog offer
+voitlav|車(くるま)[を]洗(あら)う|1|laver|la voiture|f|mais|prog offer
+clé|鍵(かぎ)[を]探(さが)す|1|chercher|les clés|fp|ch mais|prog solo offer
+appart|アパート[を]探(さが)す|1|chercher|un appartement|m|tok osa|prog solo
+cherboul|仕事(しごと)[を]探(さが)す|1|chercher|un travail|m|tok jap|prog solo
+livemp|本(ほん)[を]借(か)りる|2|emprunter|un livre|m|bib|que go may
+livrend|本(ほん)[を]返(かえ)す|1|rendre|un livre|m|bib|go que solo
+colis|荷物(にもつ)[を]送(おく)る|1|envoyer|un colis|m|poste kon|go que solo can
+argent|お金(かね)[を]下(お)ろす|1|retirer|de l'argent|m|kon|solo can
+resa|ホテル[を]予約(よやく)する|3|réserver|un hôtel|m||offer que solo
+mots|言葉(ことば)[を]覚(おぼ)える|2|apprendre|des mots|mp|cl mais|prog que solo
+sens|意味(いみ)[を]調(しら)べる|2|chercher|le sens|m|bib|prog solo offer
+voyager|旅行(りょこう)する|3|voyager|||jap|like inv hob
+exer|運動(うんどう)する|3|faire|de l'exercice|m|parc|like freq inv
+pratiq|会話(かいわ)[を]練習(れんしゅう)する|3|travailler|la conversation|f|cl fac|prog inv freq
+fleur|花(はな)[を]見(み)る|2|regarder|les fleurs|fp|parc kyo|go inv like
+feu|花火(はなび)[を]見(み)る|2|regarder|le feu d'artifice|m|mer|go inv like exp
+match|試合(しあい)[を]見(み)る|2|regarder|un match|m|mais tok|go inv prog like que exp
+pont|橋(はし)[を]渡(わた)る|1|traverser|le pont|m||line
+rue|道(みち)[を]渡(わた)る|1|traverser|la rue|f||line ban
+marche|道(みち)[を]歩(ある)く|1|marcher|dans la rue|||line
+prom|公園(こうえん)[を]散歩(さんぽ)する|3|se promener|dans le parc|||line inv
+ville|町(まち)[を]散歩(さんぽ)する|3|se promener|en ville|||line inv like
+sortir|家(いえ)[を]出(で)る|2|sortir|de la maison|||line solo
+sortboul|会社(かいしゃ)[を]出(で)る|2|sortir|du bureau|||line solo
+desc|電車(でんしゃ)[を]降(お)りる|2|descendre|du train|||line
+descbus|バス[を]降(お)りる|2|descendre|du bus|||line
+voirami|友達(ともだち)[に]会(あ)う|1|voir|un ami|m|gare cafe fac|go solo like
+voirprof|先生(せんせい)[に]会(あ)う|1|voir|le prof|m|fac bib|go solo
+parent|両親(りょうしん)[に]会(あ)う|1|voir|mes parents|mp||go solo x
+telami|友達(ともだち)[に]電話(でんわ)する|3|téléphoner|à un ami||gare mais|solo prog like
+telprof|先生(せんせい)[に]相談(そうだん)する|3|demander|conseil au prof||fac|solo
+demchem|店員(てんいん)さん[に]道(みち)を聞(き)く|1|demander|le chemin à un vendeur|m|kon|solo
+bus|バス[を]待(ま)つ|1|attendre|le bus|m|gare|solo prog long
+ami|友達(ともだち)[を]待(ま)つ|1|attendre|un ami|m|gare parc cafe|solo prog long
+aider|母(はは)[を]手伝(てつだ)う|1|aider|ma mère|f|mais|solo prog x
+train|電車(でんしゃ)[に]乗(の)る|1|prendre|le train|m||solo
+taxi|タクシー[に]乗(の)る|1|prendre|un taxi|m||inv
+avion|飛行機(ひこうき)[に]乗(の)る|1|prendre|l'avion|m||exp like
+bain|お風呂(ふろ)[に]入(はい)る|1|prendre|un bain|m||solo may
+fuji|富士山(ふじさん)[に]登(のぼ)る|1|gravir|le mont Fuji|m||exp inv soir
+yama|山(やま)[に]登(のぼ)る|1|faire|de l'escalade en montagne|f||exp inv like hob soir
+perdre|田中(たなか)さん[に]負(ま)ける|2|perdre|contre Tanaka|||solo x
+gagner|田中(たなか)さん[に]勝(か)つ|1|gagner|contre Tanaka|||solo x
+akyo|京都(きょうと)[に/へ]行(い)く|1|aller|à Kyoto|||inv move exp
+atok|東京(とうきょう)[に/へ]行(い)く|1|aller|à Tokyo|||inv move exp
+aosa|大阪(おおさか)[に/へ]行(い)く|1|aller|à Osaka|||inv move exp
+aoki|沖縄(おきなわ)[に/へ]行(い)く|1|aller|à Okinawa|||inv move exp
+amer|海(うみ)[に/へ]行(い)く|1|aller|à la mer|||inv move
+afac|大学(だいがく)[に/へ]行(い)く|1|aller|à la fac|||move solo
+aboul|会社(かいしゃ)[に/へ]行(い)く|1|aller|au bureau|||move solo
+ahop|病院(びょういん)[に/へ]行(い)く|1|aller|à l'hôpital|||move solo
+abank|銀行(ぎんこう)[に/へ]行(い)く|1|aller|à la banque|||move solo
+acine|映画館(えいがかん)[に/へ]行(い)く|1|aller|au cinéma|||inv move
+afest|お祭(まつ)り[に/へ]行(い)く|1|aller|à un festival|||inv exp
+arriver|駅(えき)[に]着(つ)く|1|arriver|à la gare|||arr solo
+arrboul|会社(かいしゃ)[に]着(つ)く|1|arriver|au bureau|||arr solo
+rentrer|家(いえ)[に/へ]帰(かえ)る|1|rentrer|à la maison|||move may solo
+rentfr|フランス[に/へ]帰(かえ)る|1|rentrer|en France|||move solo rare
+venirfac|大学(だいがく)[に/へ]来(く)る|3|venir|à la fac|||come
+venirjp|日本(にほん)[に/へ]来(く)る|3|venir|au Japon|||come rare
+venirfete|パーティー[に]来(く)る|3|venir|à la fête|||come
+dehors|出(で)かける|2|sortir||||
+fen|窓(まど)[を]開(あ)ける|2|ouvrir|la fenêtre|f||offer ask may ban
+porte|ドア[を]閉(し)める|2|fermer|la porte|f||offer ask may ban
+lum|電気(でんき)[を]消(け)す|1|éteindre|la lumière|f||offer ask may ban
+clim|エアコン[を]つける|2|allumer|la clim|f||offer ask may
+bag|荷物(にもつ)[を]持(も)つ|1|porter|les bagages|mp||offer ask
+plan|地図(ちず)[を]見(み)せる|2|montrer|le plan|m||offer ask
+auto|車(くるま)[を]運転(うんてん)する|3|conduire|la voiture|f||can like exp
+kanji|漢字(かんじ)[を]読(よ)む|1|lire|les kanjis|mp||can ask
+kanaecr|漢字(かんじ)[を]書(か)く|1|écrire|les kanjis|mp||can ask
+parjp|日本語(にほんご)[を]話(はな)す|1|parler|japonais|||can like
+paren|英語(えいご)[を]話(はな)す|1|parler|anglais|||can
+kimono|着物(きもの)[を]着(き)る|2|porter|un kimono|m|kyo|exp inv
+nihon|日本(にほん)[で]働(はたら)く|1|travailler|au Japon|||exp solo x
+lever|起(お)きる|2|se lever||||x
+douche|シャワー[を]浴(あ)びる|2|prendre|une douche|f||x
+petitdej|朝(あさ)ご飯(はん)[を]食(た)べる|2|prendre|le petit-déjeuner|m||x
+visage|顔(かお)[を]洗(あら)う|1|laver|mon visage|m||x
+dents|歯(は)[を]磨(みが)く|1|brosser|mes dents|fp||x
+fumer|たばこ[を]吸(す)う|1|fumer|||hot resto|ban may
+toucher|写真(しゃしん)[に]触(さわ)る|1|toucher|aux photos||| ban
+entrer|部屋(へや)[に]入(はい)る|1|entrer|dans la chambre|||ban may ask
+asseoir|ここ[に]座(すわ)る|1|s'asseoir|ici|||may ask ban
+garer|ここ[に]車(くるま)を止(と)める|2|garer|la voiture ici|f||may ban
+`.trim().split("\n")) {
+  const [id, j, g, i, o, gd, pl, tags] = l.split("|"), [, n = "", p = "", v] = j.match(/^(?:(.*?)\[(.+?)\])?(.*)$/);
+  A[id] = { id, n, p, v, g: +g, inf: i.replace(/^s'/, "se "), [gd ? "o" : "c"]: o, gd, pl: pl.split(" ").filter(Boolean), tags: tags.trim().split(" ") };
+}
+const list = Object.values(A), has = (a, t) => a.tags.includes(t), tag = (...t) => list.filter(a => t.some(x => has(a, x)));
+const common = list.filter(a => !["x", "come", "ask", "offer", "may", "ban"].some(t => has(a, t)) || has(a, "prog") || has(a, "like"));
+/* Point de grammaire porté par la particule et par le verbe */
+const pt = a => a.p === "を" ? (has(a, "line") ? "wo.trajet" : "wo.objet") : a.p === "に/へ" ? "ni.aller" : a.p === "で" ? "de.lieu"
+  : a.p === "に" ? (has(a, "arr") || has(a, "come") ? "ni.aller" : /座|住|止/.test(a.v) ? "ni.etre" : "ni.qui") : null;
+const vt = (a, pol) => a.g === 3 || a.v.endsWith("行(い)く") && !pol ? "verbe.irr" : pol ? "verbe.poli" : "verbe.neutre";
 
 const TIME = {
-  past: [["昨日(きのう)", "hier"], ["先週(せんしゅう)", "la semaine dernière"], ["昨日(きのう)の夜(よる)", "hier soir"]],
-  fut: [["明日(あした)", "demain"], ["来週(らいしゅう)", "la semaine prochaine"], ["今晩(こんばん)", "ce soir"]],
-  pres: [["毎日(まいにち)", "tous les jours"], ["毎週(まいしゅう)", "toutes les semaines"]],
-  neg: [["今日(きょう)", "aujourd'hui"]]
+  past: [["昨日(きのう)", "hier"], ["先週(せんしゅう)", "la semaine dernière"], ["昨日(きのう)の夜(よる)", "hier soir"], ["一昨日(おととい)", "avant-hier"], ["先月(せんげつ)", "le mois dernier"], ["土曜日(どようび)[に]", "samedi"], ["日曜日(にちようび)[に]", "dimanche"]],
+  fut: [["明日(あした)", "demain"], ["来週(らいしゅう)", "la semaine prochaine"], ["今晩(こんばん)", "ce soir"], ["明後日(あさって)", "après-demain"], ["来月(らいげつ)", "le mois prochain"], ["金曜日(きんようび)[に]", "vendredi"], ["土曜日(どようび)[に]", "samedi"]],
+  pres: [["毎日(まいにち)", "tous les jours"], ["毎週(まいしゅう)", "toutes les semaines"]], neg: [["今日(きょう)", "aujourd'hui"]]
 };
-const WITH = [["友達(ともだち)[と]", "avec un ami"], ["家族(かぞく)[と]", "avec ma famille"], ["兄(あに)[と]", "avec mon grand frère"], ["一人(ひとり)[で]", "seul"]];
-const PEOPLE = [["田中(たなか)さん", "Tanaka"], ["兄(あに)", "mon grand frère"], ["父(ちち)", "mon père"], ["先生(せんせい)", "le prof"]];
+const PEOPLE = [["田中(たなか)さん", "Tanaka"], ["兄(あに)", "mon grand frère"], ["父(ちち)", "mon père"], ["先生(せんせい)", "le prof"], ["友達(ともだち)", "mon ami"], ["弟(おとうと)", "mon petit frère"], ["姉(あね)", "ma grande sœur", 1], ["母(はは)", "ma mère", 1], ["妹(いもうと)", "ma petite sœur", 1]];
+const WITH = [["友達(ともだち)[と]", "avec un ami", "to.avec"], ["家族(かぞく)[と]", "avec ma famille", "to.avec"], ["兄(あに)[と]", "avec mon grand frère", "to.avec"], ["会社(かいしゃ)の人(ひと)[と]", "avec des collègues", "to.avec"], ["一人(ひとり)[で]", "tout seul", "de.nb"]];
+const MEANS = [["電車(でんしゃ)[で]", "en train"], ["バス[で]", "en bus"], ["車(くるま)[で]", "en voiture"], ["友達(ともだち)の車(くるま)[で]", "avec la voiture d'un ami"], ["タクシー[で]", "en taxi"]];
 
 const obj = a => a.n + (a.p ? `[${a.p}]` : "");
-const vocOf = a => [a.n && [a.n, a.o || nounOf(a)], [a.v, gloss(a)]].filter(Boolean);
-const nounOf = a => (a.c || "").replace(/^(à|dans|en) /, "").replace(/^au /, "le ").replace(/^du /, "le ").replace(/^de /, "");
+const V = (a, o) => `{${verb(a.v, a.g, o)}|${a.v}}`;
+const rad = a => base(a.v, a.g, "i"), TE = a => te(a.v, a.g);
 const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
+const uniq = a => [...new Set(a.filter(Boolean))];
+const its = (s, w) => w ? s.replace(/\bma (?=chambre)/, "sa ").replace(/\bma (?=famille)/, "sa ").replace(/\bmon (?=grand)/, "son ").replace(/\bmes (?=parents|dents)/, "ses ") : s;
 
-/* Phrase complète à partir d'une action. o = { past, neg, pol, who, time, place, with, extra:[[jp,fr]], end(jp) } */
-function sent(a, o = {}) {
-  const t = o.past ? "past" : o.time === "fut" ? "fut" : "pres";
-  const time = o.time ? pick(TIME[o.neg && t === "pres" ? "neg" : o.time]) : null;
-  const pl = o.place ? P[o.place] : null, wi = o.with ? pick(WITH) : null;
-  const mid = [time && time[0], wi && wi[0], pl && pl[0] + "[で]", ...(o.extra || []).map(e => e[0])].filter(Boolean);
-  const head = o.who ? o.who[0] + (o.who[2] || "[は]") : "";
-  const tail = obj(a) + verb(a.v, a.g, o);
-  const f = fr(a, o.who ? "il" : o.s || "je", t, o.neg, o.who ? { name: o.who[1] } : {});
-  let place = pl ? pl[1] : "";
-  if (o.who) place = place.replace("ma chambre", "sa chambre");
-  const s = [f, place, wi && wi[1], ...(o.extra || []).map(e => e[1])].filter(Boolean).join(" ");
-  const alt = perms(mid).slice(1).map(m => head + m.join("") + tail);
-  const all = [head + mid.join("") + tail, ...alt];
-  if (a.tags.includes("move")) all.push(...all.map(x => x.replace("[に]" + verb(a.v, a.g, o), "[へ]" + verb(a.v, a.g, o))));
-  return {
-    jp: all[0], alts: all.slice(1), fr: cap(time ? `${time[1]}, ${s}` : s) + ".", pol: !!o.pol,
-    voc: [...vocOf(a), ...(pl ? [[pl[0], pl[2]]] : []), ...(time ? [time] : [])]
-  };
+/* « le mois prochain » ne va qu'avec ce qui se prévoit ; pas de « ce soir » pour ce qui dit déjà le moment */
+const times = (a, t) => TIME[t].filter(e => (!has(a, "soir") || !/夜|晩/.test(e[0])) && (!/^[先来]月/.test(e[0]) || ["exp", "rare"].some(x => has(a, x)) || /appart|cherboul|voyager|exam/.test(a.id)));
+const means = (a, w) => /aoki|rentfr/.test(a.id) ? ["飛行機(ひこうき)[で]", "en avion"] : pick(MEANS.filter(m => !w || !/友達/.test(m[0])));
+/* Décor d'une action : lieu, compagnie, moyen. o = { time, place, with, means, min (nombre de compléments voulu), who } */
+function ctx(a, o = {}) {
+  const x = [], t = o.time && (has(a, "rare") && o.time === "pres" ? "fut" : o.time), T = t && pick(times(a, t));
+  const canW = !has(a, "solo") && !has(a, "come"), n = o.min ?? 1;
+  const opts = [a.pl.length && o.place !== false && "p", canW && o.with !== false && "w", has(a, "move") && o.means !== false && "m"].filter(Boolean).sort(() => Math.random() - .5);
+  const take = opts.filter((k, i) => i < n || coin(.25)), tags = [];
+  if (take.includes("w")) { const w = pick(WITH.filter(w => !o.who || !w[0].startsWith(o.who[0]))); x.push([w[0], its(w[1], o.who).replace("tout seul", o.who?.[2] ? "toute seule" : o.s === "on" ? "tout seuls" : "tout seul")]); tags.push(w[2]); }
+  if (take.includes("p")) { const p = P[pick(a.pl)]; x.push([p[0] + "[で]", its(p[1], o.who)]); tags.push("de.lieu"); }
+  if (take.includes("m")) { x.push(means(a, take.includes("w"))); tags.push("de.moyen"); }
+  if (T && T[0].includes("[に]")) tags.push("ni.heure");
+  const mid = x.map(e => e[0]), J = mid.join(""), tm = T ? T[0] : "";
+  return { T, tm, tf: T ? T[1] + ", " : "", J: J + obj(a), all: perms(mid).slice(1).map(m => m.join("") + obj(a)), F: x.length ? " " + x.slice().reverse().map(e => e[1]).join(" ") : "", tags: uniq([...tags, pt(a)]) };
 }
-/* Phrase libre : tire temps, lieu, compagnie au hasard */
-function free(a, o = {}) {
-  const f = { ...forms(o.pol), ...o }, rare = a.id === "rentfr" || a.id === "venirjp"; // pas « tous les jours »
-  return Object.assign(f, {
-    time: "time" in o ? o.time : coin(.6) ? (f.past ? "past" : coin() || rare ? "fut" : "pres") : null,
-    place: "place" in o ? o.place : a.pl.length && coin() ? pick(a.pl) : null,
-    with: o.with ?? (!a.tags.includes("solo") && coin(.25))
-  }), sent(a, f);
+/* Proposition complète : qui fait quoi, quand, où. s = je / tu / vous / on ; who = quelqu'un d'autre */
+function cl(a, o = {}) {
+  const t = o.past ? "past" : o.time === "fut" ? "fut" : "pres", c = o.c || ctx(a, o), w = o.who;
+  const pre = (w ? w[0] + (o.ga ? "[が]" : "は") : ""), end = V(a, o);
+  return { jp: (w && c.tm && coin(.3) ? c.tm + "、" + pre : pre + c.tm) + c.J + end, alts: [pre + c.tm + c.J + end, c.tm + pre + c.J + end, ...c.all.map(m => pre + c.tm + m + end)],
+    fr: c.tf + fr(a, w ? "il" : o.s || "je", t, o.neg, w ? { name: w[1], fem: w[2] } : {}) + c.F, tags: uniq([...c.tags, vt(a, o.pol), w && !o.ga && "waga.theme"]), a };
 }
-const cloze = (it, p, why) => ({ ...it, why, ask: {
-  inst: "Complète avec la bonne particule", q: it.jp.replace(`[${p}]`, "（　）"), hint: it.fr, a: p,
-  alts: p === "に" && /\[に\](行|来|帰|着)/.test(it.jp) ? ["へ"] : [] // へ est juste aussi avec un déplacement
-} });
-const maybeCloze = (it, p, why, prob = .5) => coin(prob) ? cloze(it, p, why) : { ...it, why };
-/* Exercice de conjugaison : mot → forme demandée */
-const drill = (word, gloss, target, a, why, alts = []) =>
-  ({ jp: a, fr: `${gloss} → ${target}`, why, voc: [[word, gloss]], alts, raw: true, ask: { inst: "Conjugue", q: word, hint: `${gloss} → ${target}`, a } });
+const when = past => past ? "past" : "fut";
+/* Question finie. x = { alts, note, reg } */
+const Q = (jp, f, tags, pol, x = {}) => ({ jp, fr: cap(elide(f)), tags: uniq(tags), pol, ...x });
 
-/* ───────── Adjectifs et noms ───────── */
+/* ───────── Adjectifs et choses ───────── */
 const ADJ = {};
-for (const [jp, k, m, f] of [
-  ["高(たか)い", "i", "cher", "chère"], ["安(やす)い", "i", "bon marché", "bon marché"], ["新(あたら)しい", "i", "neuf", "neuve"], ["古(ふる)い", "i", "vieux", "vieille"],
-  ["大(おお)きい", "i", "grand", "grande"], ["小(ちい)さい", "i", "petit", "petite"], ["広(ひろ)い", "i", "spacieux", "spacieuse"], ["狭(せま)い", "i", "étroit", "étroite"],
-  ["面白(おもしろ)い", "i", "intéressant", "intéressante"], ["おいしい", "i", "bon (au goût)", "bonne (au goût)"], ["難(むずか)しい", "i", "difficile", "difficile"],
-  ["楽(たの)しい", "i", "amusant", "amusante"], ["忙(いそが)しい", "i", "occupé", "occupée"], ["いい", "i", "bien", "bien"],
-  ["静(しず)か", "na", "calme", "calme"], ["きれい", "na", "joli", "jolie"], ["有名(ゆうめい)", "na", "célèbre", "célèbre"], ["便利(べんり)", "na", "pratique", "pratique"],
-  ["大変(たいへん)", "na", "dur (éprouvant)", "dure (éprouvante)"], ["暇(ひま)", "na", "libre", "libre"], ["元気(げんき)", "na", "en forme", "en forme"], ["親切(しんせつ)", "na", "gentil", "gentille"]
-]) ADJ[kanji(jp)] = { jp, k, m, f };
-const THINGS = [ // japonais, démonstratif possible, nom français, genre, adjectifs
-  ["本(ほん)", "livre", "m", "高い 安い 新しい 古い 面白い 難しい 有名"], ["部屋(へや)", "chambre", "f", "広い 狭い 静か きれい 新しい"],
-  ["店(みせ)", "magasin", "m", "高い 安い 有名 便利 大きい 小さい いい"], ["車(くるま)", "voiture", "f", "高い 安い 新しい 古い 大きい 小さい きれい 便利"],
-  ["映画(えいが)", "film", "m", "面白い 難しい 有名 いい"], ["ラーメン", "ramen", "m", "おいしい 高い 安い 有名"],
-  ["町(まち)", "ville", "f", "静か きれい 便利 古い 有名 大きい 小さい"], ["大学(だいがく)", "fac", "f", "大きい 新しい 有名 きれい"],
-  ["かばん", "sac", "m", "高い 安い 新しい 古い 大きい 小さい 便利"], ["時計(とけい)", "montre", "f", "高い 安い 新しい 古い きれい"]
-].map(([jp, f, g, a]) => ({ jp, f, g, a: a.split(" ").map(k => ADJ[k]) }));
-const ME = ["忙しい", "暇", "元気"].map(k => ADJ[k]);
-const OPP = [["高い", "安い"], ["新しい", "古い"], ["広い", "狭い"], ["大きい", "小さい"]];
-const cet = (n, x = "") => `${n.g === "f" ? "cette" : "ce"} ${n.f}${x}`;
-const def = n => `${n.g === "f" ? "la" : "le"} ${n.f}`;
+for (const l of `高(たか)い|cher|chère;安(やす)い|bon marché|bon marché;新(あたら)しい|neuf|neuve;古(ふる)い|vieux|vieille;大(おお)きい|grand|grande;小(ちい)さい|petit|petite
+広(ひろ)い|spacieux|spacieuse;狭(せま)い|étroit|étroite;面白(おもしろ)い|intéressant|intéressante;おいしい|bon (au goût)|bonne (au goût);難(むずか)しい|difficile|difficile;楽(たの)しい|amusant|amusante
+忙(いそが)しい|occupé|occupée;いい|bien|bien;明(あか)るい|lumineux|lumineuse;暗(くら)い|sombre|sombre;遠(とお)い|loin|loin;近(ちか)い|tout près|tout près;重(おも)い|lourd|lourde;軽(かる)い|léger|légère
+長(なが)い|long|longue;短(みじか)い|court|courte;辛(から)い|épicé|épicée;甘(あま)い|sucré|sucrée;つまらない|ennuyeux|ennuyeuse;危(あぶ)ない|dangereux|dangereuse;汚(きたな)い|sale|sale;優(やさ)しい|gentil|gentille;厳(きび)しい|sévère|sévère;若(わか)い|jeune|jeune
+静(しず)か|calme|calme;きれい|joli|jolie;有名(ゆうめい)|célèbre|célèbre;便利(べんり)|pratique|pratique;不便(ふべん)|peu pratique|peu pratique;大変(たいへん)|dur|dure;暇(ひま)|libre|libre;元気(げんき)|en forme|en forme;親切(しんせつ)|serviable|serviable
+簡単(かんたん)|simple|simple;大切(たいせつ)|important|importante;丈夫(じょうぶ)|solide|solide;にぎやか|animé|animée;真面目(まじめ)|sérieux|sérieuse;安全(あんぜん)|sûr|sûre;特別(とくべつ)|spécial|spéciale`.split(/[;\n]/)) {
+  const [jp, m, f] = l.split("|"); ADJ[kanji(jp)] = { jp, m, f, k: /い$/.test(kanji(jp)) && kanji(jp) !== "きれい" ? "i" : "na" };
+}
+const OPP = [["高い", "安い"], ["新しい", "古い"], ["広い", "狭い"], ["大きい", "小さい"], ["明るい", "暗い"], ["遠い", "近い"], ["重い", "軽い"], ["長い", "短い"], ["面白い", "つまらない"], ["静か", "にぎやか"], ["便利", "不便"], ["難しい", "簡単"], ["きれい", "汚い"], ["楽しい", "大変"], ["楽しい", "つまらない"], ["優しい", "厳しい"], ["危ない", "安全"], ["暇", "忙しい"], ["辛い", "甘い"], ["便利", "遠い"], ["便利", "危ない"], ["近い", "不便"]];
+const clash = (a, b) => a === b || OPP.some(p => p.includes(kanji(a.jp)) && p.includes(kanji(b.jp)));
+/* japonais | français | genre | adjectifs | verbes qui vont avec (pour « le livre que j'ai lu ») | L = lieu */
+const RV = { lu: ["読(よ)む", 1, "lire"], ach: ["買(か)う", 1, "acheter"], emp: ["借(か)りる", 2, "emprunter"], vu: ["見(み)る", 2, "voir"], mang: ["食(た)べる", 2, "manger"], ecou: ["聞(き)く", 1, "écouter"], prep: ["作(つく)る", 1, "préparer"], pass: ["受(う)ける", 2, "passer"],
+  all: ["行(い)く", 1, "aller", "où"], dorm: ["泊(と)まる", 1, "loger", "où"], uti: ["使(つか)う", 1, "utiliser"], ecr: ["書(か)く", 1, "écrire"] };
+const THINGS = `本(ほん)|livre|m|安い 新しい 古い 面白い 難しい 有名 つまらない 長い|lu ach emp
+小説(しょうせつ)|roman|m|面白い 難しい 有名 つまらない 長い 短い|lu emp
+部屋(へや)|chambre|f|広い 狭い 静か きれい 新しい 明るい 暗い 汚い|vu|L
+店(みせ)|magasin|m|高い 安い 有名 便利 大きい 小さい 静か にぎやか 新しい|all|L
+車(くるま)|voiture|f|高い 安い 新しい 古い 大きい 小さい 便利 丈夫|ach vu
+映画(えいが)|film|m|面白い 難しい 有名 長い 短い つまらない|vu
+番組(ばんぐみ)|émission|f|面白い 有名 つまらない 長い 短い|vu
+ラーメン|ramen|m|おいしい 高い 安い 有名 辛い|mang
+料理(りょうり)|plat|m|おいしい 高い 辛い 甘い 簡単 有名|mang prep
+ケーキ|gâteau|m|おいしい 高い 安い 甘い 大きい 小さい|mang ach prep
+町(まち)|ville|f|静か きれい 便利 不便 古い 有名 大きい 小さい にぎやか 安全|all|L
+大学(だいがく)|fac|f|大きい 新しい 有名 遠い 近い 古い|vu|L
+会社(かいしゃ)|entreprise|f|大きい 小さい 有名 新しい 古い|all|L
+アパート|appartement|m|広い 狭い 静か 便利 高い 安い 明るい 暗い 古い 新しい|vu|L
+ホテル|hôtel|m|高い 安い きれい 有名 便利 静か 広い 古い|dorm|L
+旅館(りょかん)|auberge|f|高い 安い きれい 有名 静か 古い 小さい|dorm|L
+公園(こうえん)|parc|m|広い 静か きれい 有名 にぎやか 安全|all|L
+お寺(てら)|temple|m|古い 静か きれい 有名 大きい 小さい|vu|L
+病院(びょういん)|hôpital|m|大きい 遠い 近い 新しい きれい|all|L
+かばん|sac|m|高い 安い 新しい 古い 大きい 小さい 便利 重い 軽い 丈夫|ach
+時計(とけい)|montre|f|高い 安い 新しい 古い きれい 軽い|ach
+パソコン|ordinateur|m|高い 安い 新しい 古い 便利 重い 軽い|ach uti
+自転車(じてんしゃ)|vélo|m|高い 安い 新しい 古い 便利 丈夫 軽い|ach uti
+辞書(じしょ)|dictionnaire|m|高い 安い 便利 重い 古い|ach uti
+傘(かさ)|parapluie|m|高い 安い 丈夫 軽い 小さい|ach
+帽子(ぼうし)|chapeau|m|高い 安い きれい 古い 新しい|ach
+試験(しけん)|examen|m|難しい 簡単 長い 大変 大切|pass
+歌(うた)|chanson|f|有名 楽しい 古い きれい 長い 短い|ecou
+手紙(てがみ)|lettre|f|長い 短い 大切|ecr`.split("\n").map(l => { const [jp, f, g, a, v, L] = l.split("|"); return { jp, f, g, a: a.split(" ").map(k => ADJ[k]), v: v.split(" ").map(k => RV[k]), L }; });
+const voy = w => /^[aeiouéèêhy]/i.test(w);
+const cet = n => `${n.g === "f" ? "cette" : voy(n.f) ? "cet" : "ce"} ${n.f}`;
+const def = n => voy(n.f) ? "l'" + n.f : `${n.g === "f" ? "la" : "le"} ${n.f}`;
+const pls = n => n.f.replace(/al$/, "aux") + (/eau$/.test(n.f) ? "x" : /al$/.test(n.f) ? "" : "s");
+const un = n => n.g === "f" ? "une" : "un";
+const BEFORE = { "大きい": 1, "小さい": 1, "古い": 1, "きれい": 1, "おいしい": 1 };
+const w1 = (a, n) => a[n.g].replace(/ \(.*/, "").replace("tout près", "tout proche").replace("loin", n.g === "f" ? "éloignée" : "éloigné");
+const adjN = (a, n, noArt) => { const k = kanji(a.jp), w = w1(a, n), b = n.g === "m" && voy(n.f) && k === "古い" ? "vieil" : w; return (noArt ? "" : un(n) + " ") + (BEFORE[k] ? `${b} ${n.f}` : `${n.f} ${w}`); };
+const adjJ = (a, n) => a.jp + (a.k === "na" ? "な" : "") + n.jp;
 const etre = (s, o) => `${s} ${o.neg ? "n'" : ""}${o.past ? "était" : "est"}${o.neg ? " pas" : ""}`;
-const jeSuis = o => `${o.neg ? "je n'étais pas|je ne suis pas" : "j'étais|je suis"}`.split("|")[o.past ? 0 : 1];
+const jeSuis = o => o.neg ? (o.past ? "je n'étais pas" : "je ne suis pas") : o.past ? "j'étais" : "je suis";
+const kute = a => a.k === "na" ? a.jp + "で" : (a.jp === "いい" ? "よ" : a.jp.slice(0, -1)) + "くて";
+const ku = a => a.k === "na" ? a.jp + "に" : (a.jp === "いい" ? "よ" : a.jp.slice(0, -1)) + "く";
+const pickN = f => pick(THINGS.filter(f || (() => true)));
+/* « le livre que j'ai lu hier » : proposition collée devant le nom */
+function rel(n, o = {}) {
+  const [v, g, i, ou] = pick(n.v.filter(v => !o.kind || !!v[3] === (o.kind === "ou"))), w = o.who, past = o.past ?? true, T = pick(TIME[past ? "past" : "fut"].filter(t => !t[0].includes("[に]"))), wt = w && coin(.4);
+  const c = fr({ inf: i, c: "" }, w ? "il" : "je", past ? "past" : "fut", o.neg, { name: w && w[1], fem: w && w[2], agr: ou ? "" : n.g }), vb = verb(v, g, { past, neg: o.neg });
+  const J = x => (wt ? x + T[0] : T[0] + x) + `{${vb}|${v}}` + n.jp;
+  return { jp: J(w ? w[0] + "[が]" : ""), alt: w && J(w[0] + "の"), fr: `${def(n)} ${ou ? "où" : "que"} ${c} ${T[1]}`, tags: uniq([ou ? "relative.ou" : "relative.que", w && "relative.sujet"]) };
+}
 
 /* ───────── Nombres ───────── */
 const NB = [null, "一人(ひとり)", "二人(ふたり)", "三人(さんにん)", "四人(よにん)", "五人(ごにん)", "六人(ろくにん)", "七人(しちにん)", "八人(はちにん)", "九人(きゅうにん)", "十人(じゅうにん)"];
+const TSU = [null, "一(ひと)つ", "二(ふた)つ", "三(みっ)つ", "四(よっ)つ", "五(いつ)つ"], NF = [null, "un", "deux", "trois", "quatre", "cinq"];
 const FOIS = [null, "一回(いっかい)", "二回(にかい)", "三回(さんかい)", "四回(よんかい)"];
 const HEURE = [null, "いち", "に", "さん", "よ", "ご", "ろく", "しち", "はち", "く", "じゅう", "じゅういち", "じゅうに"];
 const heure = n => `${n}時(${HEURE[n]}じ)`;
-const DUREE = [...[1, 2, 3, 4, 5].map(n => [`${n}時間(${HEURE[n]}じかん)`, `${n} heure${n > 1 ? "s" : ""}`]),
-  ["10分(じゅっぷん)", "10 minutes"], ["20分(にじゅっぷん)", "20 minutes"], ["30分(さんじゅっぷん)", "30 minutes"]];
-const LONG = [["一年(いちねん)", "1 an"], ["二年(にねん)", "2 ans"], ["三年(さんねん)", "3 ans"], ["二(に)か月(げつ)", "2 mois"], ["三(さん)か月(げつ)", "3 mois"], ["六(ろっ)か月(げつ)", "6 mois"]];
+const DUREE = [...[1, 2, 3, 4, 5].map(n => [`${n}時間(${HEURE[n]}じかん)`, `${n} heure${n > 1 ? "s" : ""}`]), ["20分(にじゅっぷん)", "20 minutes"], ["30分(さんじゅっぷん)", "30 minutes"], ["40分(よんじゅっぷん)", "40 minutes"]];
+const LONG = [["一年(いちねん)", "un an"], ["二年(にねん)", "deux ans"], ["三年(さんねん)", "trois ans"], ["五年(ごねん)", "cinq ans"], ["二(に)か月(げつ)", "deux mois"], ["三(さん)か月(げつ)", "trois mois"], ["六(ろっ)か月(げつ)", "six mois"]];
+const LIKE = [[["猫(ねこ)", "les chats"], ["犬(いぬ)", "les chiens"], ["鳥(とり)", "les oiseaux"]], [["日本料理(にほんりょうり)", "la cuisine japonaise"], ["寿司(すし)", "les sushis"], ["魚(さかな)", "le poisson"], ["肉(にく)", "la viande"], ["甘(あま)い物(もの)", "les choses sucrées"], ["辛(から)い物(もの)", "les plats épicés"], ["果物(くだもの)", "les fruits"]],
+  [["コーヒー", "le café"], ["お茶(ちゃ)", "le thé"], ["ビール", "la bière"], ["牛乳(ぎゅうにゅう)", "le lait"]], [["音楽(おんがく)", "la musique"], ["漫画(まんが)", "les mangas"], ["映画(えいが)", "les films"], ["小説(しょうせつ)", "les romans"], ["ゲーム", "les jeux vidéo"]],
+  [["海(うみ)", "la mer"], ["山(やま)", "la montagne"], ["町(まち)", "la ville"]], [["野球(やきゅう)", "le base-ball"], ["サッカー", "le foot"], ["テニス", "le tennis"], ["水泳(すいえい)", "la natation"]], [["数学(すうがく)", "les maths"], ["歴史(れきし)", "l'histoire"], ["英語(えいご)", "l'anglais"], ["日本語(にほんご)", "le japonais"]]];
+const two = () => pick(LIKE).slice().sort(() => Math.random() - .5);
+const JOBS = [["先生(せんせい)", "professeur"], ["医者(いしゃ)", "médecin"], ["会社員(かいしゃいん)", "employé de bureau"], ["学生(がくせい)", "étudiant"], ["看護師(かんごし)", "infirmier"], ["歌手(かしゅ)", "chanteur"], ["店員(てんいん)", "vendeur"], ["警官(けいかん)", "policier"]];
+const MEN = PEOPLE.filter(p => !p[2]), KIN = PEOPLE.filter(p => p[1] !== "le prof");
+const FOODS = [["ラーメン", "un ramen"], ["カレー", "un curry"], ["定食(ていしょく)", "un menu"], ["紅茶(こうちゃ)", "un thé noir"], ["コーヒー", "un café"], ["ビール", "une bière"], ["ケーキ", "un gâteau"], ["おにぎり", "un onigiri"], ["サラダ", "une salade"], ["パン", "un pain"], ["アイスクリーム", "une glace"]];
+/* « Je pense que… » autour d'une phrase finie par un nom ou un adjectif, une fois sur trois */
+const think = (jp, neu, f, tags, pol, x) => coin(.35)
+  ? Q(`${neu}[と]{${verb("思(おも)う", 1, { pol })}|思(おも)う}`, `je pense que ${f}.`, [...tags, "citer.omou"], pol, x)
+  : Q(jp, `${f}.`, tags, pol, x);
+/* Deux actions opposées : « je n'ai pas fait A, mais j'ai fait B » */
+function mais(a, o) {
+  const b = pick(common.filter(b => b.v !== a.v && b.n !== a.n)), c1 = cl(a, { ...o, neg: true, time: o.past ? "past" : "fut", min: 1, with: false }), c2 = cl(b, { ...o, neg: false, time: null, min: 1, c: ctx(b, { min: 1 }) });
+  const f2 = o.past ? c2.fr : fr(b, "je", "fut") + ctx0(c2.fr, fr(b, "je", "pres"));
+  return Q(`${c1.jp}が、${c2.jp}`, `${c1.fr}, mais ${f2}.`, [...c1.tags, ...c2.tags], o.pol);
+}
+const ctx0 = (full, start) => full.slice(start.length);
 
-/* ═════════ Une fonction par notion (id = celui de la fiche) ═════════ */
-const G = {
-  desu() {
-    const o = forms(), n = pick([["学生(がくせい)", "étudiant"], ["先生(せんせい)", "professeur"], ["医者(いしゃ)", "médecin"], ["会社員(かいしゃいん)", "employé de bureau"], ["日本人(にほんじん)", "japonais"], ["フランス人(じん)", "français"], ["友達(ともだち)", "un ami"]]);
-    const why = "Nom + だ・です. Négatif : じゃない. Passé : だった・でした. Passé négatif : じゃなかった.";
-    if (coin(.3)) return drill(n[0], n[1], NAMES(o), da(n[0], o), why);
-    if (coin(.4) && n[1] !== "un ami") return { jp: da(n[0], o), alts: [da("私(わたし)は" + n[0], o)], fr: cap(`${jeSuis(o)} ${n[1]}.`), pol: o.pol, voc: [n], why };
-    const p = pick(PEOPLE.slice(0, 3)); if (n[1] === "un ami") return G.desu();
-    return { jp: da(`${p[0]}は${n[0]}`, o), fr: cap(`${etre(p[1], o)} ${n[1]}.`), pol: o.pol, voc: [n, p], why };
+/* ═════════ Une recette par point ═════════ */
+const R = {
+  /* ── Particules ── */
+  "waga.theme"() {
+    const w = pick(PEOPLE), past = coin(.6), o = { past, neg: coin(.3), pol: coin(), who: w, time: when(past), min: 1 }, c = cl(pick(common.filter(a => a.id !== "perdre")), o);
+    return Q(c.jp, c.fr + ".", c.tags, o.pol, { alts: c.alts });
   },
-
-  question() {
-    const kind = pick(["poli", "neutre", "no"]), voc = [], r = kind === "poli" ? "vous" : "tu";
-    const label = { poli: "poli", neutre: "neutre, sans particule", no: "neutre avec の : « ah bon ? »" }[kind];
-    let jp, f;
-    if (coin(.55)) {
-      const q = pick([["学生(がくせい)", "n", "Tu es étudiant ?", "Vous êtes étudiant ?", "étudiant"], ["日本人(にほんじん)", "n", "Tu es japonais ?", "Vous êtes japonais ?", "japonais"],
-        ["暇(ひま)", "n", "Tu es libre ?", "Vous êtes libre ?", "libre"], ["本当(ほんとう)", "n", "C'est vrai ?", "C'est vrai ?", "vrai"], ["静(しず)か", "n", "C'est calme ?", "C'est calme ?", "calme"], ["有名(ゆうめい)", "n", "C'est célèbre ?", "C'est célèbre ?", "célèbre"],
-        ["寒(さむ)い", "i", "Tu as froid ?", "Vous avez froid ?", "froid"], ["忙(いそが)しい", "i", "Tu es occupé ?", "Vous êtes occupé ?", "occupé"], ["高(たか)い", "i", "C'est cher ?", "C'est cher ?", "cher"],
-        ["おいしい", "i", "C'est bon ?", "C'est bon ?", "bon"], ["眠(ねむ)い", "i", "Tu as sommeil ?", "Vous avez sommeil ?", "qui a sommeil"], ["難(むずか)しい", "i", "C'est difficile ?", "C'est difficile ?", "difficile"]]);
-      voc.push([q[0], q[4]]);
-      jp = q[0] + (kind === "poli" ? "ですか" : kind === "no" ? (q[1] === "n" ? "なの" : "の") : "") + "？";
-      f = kind === "poli" ? q[3] : q[2];
-    } else {
-      const a = pick(tag("gen")), o = { past: coin(), neg: coin(.3), pol: kind === "poli" };
-      voc.push(...vocOf(a));
-      jp = obj(a) + verb(a.v, a.g, o) + { poli: "か", no: "の", neutre: "" }[kind] + "？";
-      f = cap(fr(a, r, o.past ? "past" : "pres", o.neg)) + " ?";
-    }
-    return { jp, fr: f, reg: label, voc, why: "Poli : です・ます + か. Neutre : intonation, ou + の (surprise, curiosité). なの seulement après un nom ou un adj. な." };
+  "waga.sujet"() {
+    const past = coin(.7), pol = coin(), q = coin(), a = pick(common), w = q ? ["誰(だれ)", "qui"] : pick(PEOPLE), c = cl(a, { past, pol, who: q ? w : [w[0], `c'est ${w[1]} qui`, w[2]], ga: 1, time: when(past), min: 1 });
+    return Q(c.jp + (q ? (pol ? "か？" : "？") : ""), c.fr.replace(/^(.*?), (qui .*)$/, "$2 $1") + (q ? " ?" : "."), ["waga.sujet", ...c.tags, q && "question.mots"], pol);
   },
-
-  waga() {
-    const k = rnd(6), pol = coin();
-    if (k === 0) { const a = pick(tag("gen")), it = sent(a, { who: ["誰(だれ)", "qui", "[が]"], past: coin(), pol });
-      it.jp += pol ? "か？" : "？"; it.alts = []; it.fr = it.fr.replace(".", " ?"); return maybeCloze(it, "が", "Mot interrogatif sujet → toujours が."); }
-    if (k === 1) { const p = pick(PEOPLE); return maybeCloze(sent(pick(tag("gen")), { who: [p[0], `c'est ${p[1]} qui`, "[が]"], past: coin(), pol }), "が", "On met en valeur QUI l'a fait → が. は parlerait juste de cette personne."); }
-    if (k === 2) {
-      const p = pick([...PEOPLE.slice(0, 3), ["姉(あね)", "ma grande sœur"]]), fem = p[1].startsWith("ma "), b = pick([["背(せ)", "高(たか)い", fem ? "est grande" : "est grand", "taille / haut"], ["背(せ)", "低(ひく)い", fem ? "est petite" : "est petit", "taille / bas"], ["髪(かみ)", "長(なが)い", "a les cheveux longs", "cheveux / long"], ["髪(かみ)", "短(みじか)い", "a les cheveux courts", "cheveux / court"], ["目(め)", "大(おお)きい", "a de grands yeux", "yeux / grand"], ["足(あし)", "長(なが)い", "a de longues jambes", "jambes / long"]]);
-      const [x, y] = b[3].split(" / ");
-      return maybeCloze({ jp: `${p[0]}[は]${b[0]}[が]${adjI(b[1], { pol })}`, fr: cap(`${p[1]} ${b[2]}.`), pol, voc: [p, [b[0], x], [b[1], y]] }, pick(["は", "が"]), "Thème は + partie が + adjectif : « quant à A, B est… ».");
-    }
-    if (k === 3) {
-      const n = pick([["猫(ねこ)", "les chats"], ["日本(にほん)", "le Japon"], ["寿司(すし)", "les sushis"], ["音楽(おんがく)", "la musique"], ["漫画(まんが)", "les mangas"], ["海(うみ)", "la mer"], ["コーヒー", "le café"]]), neg = coin(.35), past = coin(.3);
-      return maybeCloze({ jp: `${n[0]}[が]${da("好(す)き", { neg, past, pol })}`, alts: [`${n[0]}は${da("好(す)き", { neg, past, pol })}`], fr: (neg ? (past ? "Je n'aimais pas " : "Je n'aime pas ") : past ? "J'aimais " : "J'aime ") + n[1] + ".", pol, voc: [n, ["好(す)き", "aimé, qui plaît"]] }, "が", "好き, ほしい, 分かる, できる → が (pas を).");
-    }
-    if (k === 4) {
-      const [x, y, v, g, f] = pick([[["肉(にく)", "la viande", "de viande"], ["魚(さかな)", "le poisson", "de poisson"], "食(た)べる", 2, "manger"], [["コーヒー", "le café", "de café"], ["お茶(ちゃ)", "le thé", "de thé"], "飲(の)む", 1, "boire"], [["漫画(まんが)", "les mangas", "de mangas"], ["新聞(しんぶん)", "le journal", "le journal"], "読(よ)む", 1, "lire"]]), [p, q] = coin() ? [x, y] : [y, x];
-      const de = s => s.replace(/^la /, "de la ").replace(/^le journal/, "le  journal").replace(/^le (?! )/, "du ").replace(/^les /, "des ").replace("  ", " ");
-      return maybeCloze({ jp: `${p[0]}[は]${verb(v, g, { pol })}が、${q[0]}[は]${verb(v, g, { neg: true, pol })}`, fr: cap(`je ${F[f][0]} ${de(p[1])}, mais je ne ${F[f][0]} pas ${q[2]}.`), pol, voc: [p, q, [v, f]] }, "は", "On oppose deux choses → は et は.");
-    }
-    const q = pick([["飲(の)む", 1, "Qu'est-ce que tu bois ?", "Qu'est-ce que vous buvez ?", "を", "boire"], ["食(た)べる", 2, "Qu'est-ce que tu manges ?", "Qu'est-ce que vous mangez ?", "を", "manger"], ["買(か)う", 1, "Qu'est-ce que tu achètes ?", "Qu'est-ce que vous achetez ?", "を", "acheter"], ["好(す)き", 0, "Qu'est-ce que tu aimes ?", "Qu'est-ce que vous aimez ?", "が", "aimé, qui plaît"], ["ほしい", 0, "Qu'est-ce que tu veux ?", "Qu'est-ce que vous voulez ?", "が", "voulu (un objet)"]]);
-    return maybeCloze({ jp: `何(なに)[${q[4]}]${q[1] ? verb(q[0], q[1], { pol }) : q[0] + (pol ? "です" : "")}${pol ? "か" : ""}？`, fr: pol ? q[3] : q[2], pol, voc: [[q[0], q[5]]] }, q[4], "何 prend la particule qu'aurait la réponse : コーヒーを飲む → 何を, 寿司が好き → 何が.", .6);
+  "waga.gout"() {
+    const k = rnd(4), pol = coin(), w = coin(.5) ? pick(KIN) : null, neg = coin(.35);
+    if (k === 0) { const [n, m] = two(), P2 = w ? w[0] + "は" : ""; return Q(`${P2}${n[0]}[が]${da("好(す)き", { pol })}が、${m[0]}[は]${da("好(す)き", { neg: true, pol })}`, `${w ? w[1] : "je"} aime ${n[1]}, mais ${w ? (w[2] ? "elle" : "il") : "je"} n'aime pas ${m[1]}.`.replace("je aime", "j'aime"), ["waga.gout", "waga.oppose", "desu.conj"], pol); }
+    if (k === 1) { const s = pick([["日本語(にほんご)", "le japonais"], ["英語(えいご)", "l'anglais"], ["中国語(ちゅうごくご)", "le chinois"]]), past = coin(.4), how = neg ? pick([["あまり", "très bien"], ["全然(ぜんぜん)", "X"]]) : pick([["少(すこ)し", "un peu"], ["よく", "bien"]]), a = { inf: "comprendre", c: "" };
+      let f = fr(a, w ? "il" : "je", past ? "past" : "pres", neg, { name: w && w[1] }); f = how[1] === "X" ? f.replace("pas", "pas du tout") + " " + s[1] : `${f} ${past && !neg ? "" : ""}${how[1]} ${s[1]}`;
+      return Q(`${w ? w[0] + "は" : ""}${s[0]}[が]${how[0]}{${verb("分(わ)かる", 1, { past, neg, pol })}|分(わ)かる}`, f + ".", ["waga.gout", pol ? "verbe.poli" : "verbe.neutre", w && "waga.theme"], pol); }
+    if (k === 2) { const s = pick([["料理(りょうり)", "en cuisine"], ["歌(うた)", "en chant"], ["テニス", "au tennis"], ["日本語(にほんご)", "en japonais"], ["運転(うんてん)", "en conduite"], ["絵(え)", "en dessin"]]), p = w || PEOPLE[0], b = coin(.3), past = coin(.3), ad = b ? "下手(へた)" : "上手(じょうず)", o = { past, neg: !b && neg, pol };
+      return coin() ? Q(`${p[0]}は${s[0]}[が]${ku({ jp: ad, k: "na" })}{${verb("なる", 1, { past: true, pol })}|なる}`, `${p[1]} est devenu${p[2] ? "e" : ""} ${b ? "mauvais" + (p[2] ? "e" : "") : "bon" + (p[2] ? "ne" : "")} ${s[1]}.`, ["waga.gout", "naru.devenir", "waga.theme"], pol)
+        : Q(`${p[0]}は${s[0]}[が]${da(ad, o)}`, `${etre(p[1], o)} ${b ? "mauvais" + (p[2] ? "e" : "") : "bon" + (p[2] ? "ne" : "")} ${s[1]}.`, ["waga.gout", "desu.conj", "waga.theme"], pol); }
+    const t = pickN(n => n.v[0][2] !== "voir" || !n.L), r = rel(t, { past: true, who: coin(.4) ? pick(MEN) : null }), o = { pol, neg };
+    return Q(`${r.jp}[が]${da("好(す)き", o)}`, `${neg ? "je n'aime pas" : "j'aime"} ${r.fr}.`, ["waga.gout", ...r.tags], pol);
   },
-
-  kosoado() {
-    const D = pick([["こ", "près de moi"], ["そ", "près de toi"], ["あ", "loin de nous"]]), pol = coin(), k = rnd(4);
-    const why = "こ près de moi · そ près de toi · あ loin · ど question. Avec un nom : この本. Tout seul : これ.";
-    if (k === 0) { const n = pick(THINGS.filter(n => !/町|大学/.test(n.jp))), a = pick(n.a), o = { neg: coin(.3), pol }; return { jp: `${D[0]}の${n.jp}は${adj(a, o)}`, fr: cap(`${etre(cet(n, ` (${D[1]})`), o)} ${a[n.g]}.`), pol, voc: [[n.jp, n.f], [a.jp, a.m]], why }; }
-    if (k === 1) { const n = pick(THINGS.filter(n => /本|車|かばん|時計|部屋/.test(n.jp))), w = pick([["私(わたし)", "MOI"], ...PEOPLE.slice(0, 3)]), o = { neg: coin(.3), pol };
-      const f = w[1] === "MOI" ? `${n.g === "f" ? "ma" : "mon"} ${n.f}` : `${def(n)} de ${w[1]}`;
-      return { jp: da(`${D[0]}れは${w[0]}の${n.jp}`, o), fr: `Ça (${D[1]}), ${o.neg ? "ce n'est pas" : "c'est"} ${f}.`, pol, voc: [[n.jp, n.f]], why }; }
-    if (k === 2) { const p = pick([["駅(えき)", "la gare"], ["図書館(としょかん)", "la bibliothèque"], ["トイレ", "les toilettes"], ["レストラン", "le restaurant"]]), pl = p[1].startsWith("les"), l = pick([["ここ", "ici"], ["そこ", "là (près de toi)"], ["あそこ", "là-bas"], ["どこ", ""]]), q = !l[1];
-      return { jp: `${p[0]}は${l[0]}${pol ? "です" : q ? "" : "だ"}${q ? (pol ? "か？" : "？") : ""}`, fr: q ? `Où ${pl ? "sont" : "est"} ${p[1]} ?` : cap(`${p[1]} ${pl ? "sont" : "est"} ${l[1]}.`), pol, voc: [p], why }; }
-    const a = pick(tag("que").filter(a => !["mus", "cafe", "the"].includes(a.id)));
-    return { jp: `どの${a.n}[を]${verb(a.v, a.g, { past: true, pol })}${pol ? "か" : ""}？`, fr: `${{ m: "Quel", f: "Quelle", mp: "Quels", fp: "Quelles" }[a.gd]} ${a.o.replace(/^\S+ /, "")} ${pol ? "avez-vous" : "as-tu"} ${fr(a, "tu", "past", false, { agr: a.gd, noObj: true }).replace(/^tu as /, "")} ?`, pol, voc: vocOf(a), why: "« Quel + nom » = どの + nom (どれ s'emploie tout seul)." };
+  "waga.partie"() {
+    const p = pick(KIN), pol = coin(), f = p[2], e = f ? "e" : "", B = [["背(せ)", "高(たか)い", "est grand" + e], ["背(せ)", "低(ひく)い", "est petit" + e], ["髪(かみ)", "長(なが)い", "a les cheveux longs"], ["髪(かみ)", "短(みじか)い", "a les cheveux courts"], ["目(め)", "大(おお)きい", "a de grands yeux"], ["足(あし)", "長(なが)い", "a de longues jambes"], ["頭(あたま)", "いい", `est intelligent${e}`], ["声(こえ)", "大(おお)きい", "a une voix forte"], ["歌(うた)", "上手(じょうず)", "chante bien"], ["足(あし)", "速(はや)い", "court vite"]];
+    const x = pick(B), y = pick(B.filter(y => y[0] !== x[0])), A2 = z => ({ jp: z[1], k: z[1] === "上手(じょうず)" ? "na" : "i" });
+    if (coin(.35)) { const q = pick(PEOPLE.slice(0, 3).filter(q => q !== p)), z = pick([["背(せ)", "高(たか)い", "est plus grand" + e], ["背(せ)", "低(ひく)い", "est plus petit" + e], ["髪(かみ)", "長(なが)い", "a les cheveux plus longs"], ["足(あし)", "速(はや)い", "court plus vite"]]); return Q(`${p[0]}は${q[0]}[より]${z[0]}[が]${adjI(z[1], { pol })}`, `${p[1]} ${z[2]} que ${q[1]}.`, ["waga.partie", "comparer.plus", "waga.theme"], pol); }
+    return Q(`${p[0]}は${x[0]}[が]${kute(A2(x))}、${y[0]}[が]${adj(A2(y), { pol })}`, `${p[1]} ${x[2]} et ${y[2]}.`, ["waga.partie", "adj.et", "waga.theme"], pol);
   },
-
-  nom() {
-    const k = rnd(4), pol = coin();
-    if (k === 0) { const n = pick([["本(ほん)", "livre", "m"], ["車(くるま)", "voiture", "f"], ["部屋(へや)", "chambre", "f"], ["かばん", "sac", "m"], ["写真(しゃしん)", "photo", "f"], ["時計(とけい)", "montre", "f"]]), w = pick([["友達(ともだち)", "un ami"], ["先生(せんせい)", "prof"], ["田中(たなか)さん", "Tanaka"], ["兄(あに)", "mon grand frère"], ["母(はは)", "ma mère"]]);
-      const o = pick([null, forms(pol)]), f = `${n[2] === "f" ? "la" : "le"} ${n[1]} ${w[1] === "prof" ? "du prof" : elide("de " + w[1])}`, jp = `${w[0]}の${n[0]}`;
-      return { jp: o ? da(jp, o) : jp, fr: o ? cap(`${o.neg ? (o.past ? "ce n'était pas" : "ce n'est pas") : o.past ? "c'était" : "c'est"} ${f}.`) : cap(f), pol: o ? pol : undefined, voc: [[n[0], n[1]], w[1] === "prof" ? [w[0], "le prof"] : w], why: "Nom + nom → の entre les deux. Le nom principal est à la fin." }; }
-    if (k === 1) { const l = pick([["日本語(にほんご)", "japonais"], ["英語(えいご)", "anglais"], ["フランス語(ご)", "français"]]), n = pick([["先生(せんせい)", "un prof"], ["本(ほん)", "un livre"], ["宿題(しゅくだい)", "des devoirs"], ["試験(しけん)", "un examen"]]);
-      return { jp: `${l[0]}の${n[0]}`, fr: cap(elide(`${n[1]} de ${l[1]}`)), voc: [l, n], why: "Nom + nom → の entre les deux." }; }
-    if (k === 2) { const c = pick([["赤(あか)い", "rouge", "rouge"], ["青(あお)い", "bleu", "bleue"], ["白(しろ)い", "blanc", "blanche"], ["黒(くろ)い", "noir", "noire"], ["黄色(きいろ)い", "jaune", "jaune"], ["緑(みどり)", "vert", "verte"], ["ピンク", "rose", "rose"], ["紫(むらさき)", "violet", "violette"]]), n = pick([["シャツ", "chemise", 2], ["帽子(ぼうし)", "chapeau", 1], ["かばん", "sac", 1], ["車(くるま)", "voiture", 2], ["スカート", "jupe", 2]]), i = c[0].endsWith("い");
-      const buy = coin(); return { jp: c[0] + (i ? "" : "の") + n[0] + (buy ? "[を]" + verb("買(か)う", 1, { past: true, pol }) : ""), fr: `${buy ? "J'ai acheté u" : "U"}n${n[2] === 2 ? "e" : ""} ${n[1]} ${c[n[2]]}${buy ? "." : ""}`, pol: buy ? pol : undefined, voc: [[c[0], c[1]], [n[0], n[1]]], why: "Couleur en い → rien (白い帽子). Les autres (緑, ピンク, 紫…) sont des noms → の." }; }
-    const n = pick(THINGS.filter(n => n.g)), a = pick(n.a.filter(a => a.jp !== "いい")), s = coin();
-    const before = { "大(おお)きい": 1, "小(ちい)さい": 1, "古(ふる)い": 1, "きれい": 1 }[a.jp], w = a[n.g].replace(/ \(.*/, ""), un = n.g === "f" ? "une" : "un";
-    const f = `${un} ${a.jp === "おいしい" ? "bon " + n.f : before ? `${w} ${n.f}` : `${n.f} ${w}`}`, jp = a.jp + (a.k === "na" ? "な" : "") + n.jp;
-    return { jp: s ? `ここは${da(jp, { pol })}` : jp, ...(s && !/部屋|店|町|大学/.test(n.jp) ? { jp: `これは${da(jp, { pol })}` } : {}), fr: s ? `${/部屋|店|町|大学/.test(n.jp) ? "Ici, c'est" : "Ça (près de moi), c'est"} ${f}.` : cap(f), pol: s ? pol : undefined, voc: [[a.jp, a.m], [n.jp, n.f]], why: a.k === "na" ? "Adj. な devant un nom → な." : "Adj. い devant un nom → rien, jamais の." };
+  "waga.oppose"() {
+    const pol = coin();
+    if (coin(.4)) { const n = pickN(n => n.L), a = pick(n.a), b = OPP.find(p => p.includes(kanji(a.jp)) && p.every(k => n.a.includes(ADJ[k]))); if (b) { const c = ADJ[b.find(k => k !== kanji(a.jp))], fut = n.g === "f"; return Q(`この${n.jp}[は]${adj(a, { pol })}が、あの${n.jp}[は]${adj(c, { pol })}`, `${cet(n)} (ici) est ${a[n.g]}, mais ${fut ? "celle" : "celui"}-là (là-bas) est ${c[n.g]}.`, ["waga.oppose", "kosoado.distance", "adj.conj"], pol); } }
+    const [x, y, v, g, f] = pick([[["肉(にく)", "de la viande", "de viande"], ["魚(さかな)", "du poisson", "de poisson"], "食(た)べる", 2, "manger"], [["コーヒー", "du café", "de café"], ["お茶(ちゃ)", "du thé", "de thé"], "飲(の)む", 1, "boire"], [["漫画(まんが)", "des mangas", "de mangas"], ["新聞(しんぶん)", "le journal", "le journal"], "読(よ)む", 1, "lire"], [["映画(えいが)", "des films", "de films"], ["テレビ", "la télé", "la télé"], "見(み)る", 2, "regarder"], [["テニス", "du tennis", "de tennis"], ["サッカー", "du foot", "de foot"], "する", 3, "faire"]]), [p, q] = coin() ? [x, y] : [y, x];
+    const w = coin() ? pick(KIN) : null, s = w ? 1 : 0, T = pick([["", ""], ["毎日(まいにち)", " tous les jours"], ["よく", " souvent"]]), mk = (o, t) => `{${verb(v, g, o)}|${v}}`;
+    return Q(`${w ? w[0] + "は" : ""}${p[0]}[は]${T[0]}${mk({ pol })}が、${q[0]}[は]${mk({ neg: true, pol })}`, `${w ? w[1] : "je"} ${F[f][s]}${/souvent/.test(T[1]) ? `${T[1]} ${p[1]}` : ` ${p[1]}${T[1]}`}, mais ${w ? (w[2] ? "elle" : "il") : "je"} ne ${F[f][s]} pas ${q[2]}.`, ["waga.oppose", g === 3 ? "verbe.irr" : pol ? "verbe.poli" : "verbe.neutre", w && "waga.theme"], pol);
   },
-
-  relative() {
-    const why = "Verbe à la forme NEUTRE juste devant le nom. Jamais ます, jamais て seul, jamais の.";
-    if (coin(.35)) {
-      const c = pick([["帽子(ぼうし)", "かぶる", 1, "porte un chapeau", "un chapeau"], ["コート", "着(き)る", 2, "porte un manteau", "un manteau"], ["眼鏡(めがね)", "かける", 2, "porte des lunettes", "des lunettes"], ["靴(くつ)", "はく", 1, "porte des chaussures", "des chaussures"], ...tag("prog").filter(a => a.p === "を").map(a => [a.n, a.v, a.g, fr(a, "il", "pres", false, { name: "" }).replace(/^il /, ""), a.o || nounOf(a), a.inf])]);
-      const t = pick([["人(ひと)", "la personne", "une personne"], ["学生(がくせい)", "l'étudiant", "un étudiant"]]);
-      return { jp: `${c[0]}[を]${te(c[1], c[2])}いる${t[0]}`, alts: [`${c[0]}を${te(c[1], c[2])}る${t[0]}`], fr: cap(`${t[1]} qui ${c[3]}`) + (c[5] ? " (en ce moment)" : ""), voc: [[c[0], c[4]], [c[1], c[5] || "porter (sur soi)"], [t[0], t[2]]], why: why + " En ce moment → ている." };
-    }
-    const a = pick(tag("que")), past = coin(.75), neg = coin(.2), w = coin(.3) ? pick([["母(はは)", "ma mère"], ["友達(ともだち)", "mon ami"], ["田中(たなか)さん", "Tanaka"]]) : null;
-    const t = coin(.6) ? pick(TIME[past ? "past" : "fut"]) : null, p = !t && a.pl.length && coin(.7) ? P[pick(a.pl)] : null;
-    const d = a.o.replace(/^(un|du) /, "le ").replace(/^(une|de la) /, "la ").replace(/^des /, "les ");
-    const f = `${d} ${elide("que " + fr(a, w ? "il" : "je", past ? "past" : t ? "fut" : "pres", neg, { name: w && w[1], agr: a.gd, noObj: true }))}`;
-    let jp = (t ? t[0] : "") + (w ? w[0] + "[が]" : "") + (p ? p[0] + "[で]" : "") + verb(a.v, a.g, { past, neg }) + a.n;
-    const alts = w ? [(t ? t[0] : "") + w[0] + "の" + (p ? p[0] + "で" : "") + verb(a.v, a.g, { past, neg }) + a.n, ...(t ? [w[0] + "が" + t[0] + verb(a.v, a.g, { past, neg }) + a.n] : [])] : [];
-    const tail = `${p ? " " + (w ? p[1].replace("ma ", "sa ") : p[1]) : ""}${t ? " " + t[1] : ""}`, voc = [...vocOf(a), ...(w ? [w] : []), ...(t ? [t] : []), ...(p ? [[p[0], p[2]]] : [])];
-    if (coin(.35)) { const pol = coin(); return { jp: `これは${da(jp, { pol })}`, alts: alts.map(x => `これは${da(x, { pol })}`), fr: `Ça (près de moi), ${/mp|fp/.test(a.gd) ? "ce sont" : "c'est"} ${f}${tail}.`, pol, voc, why }; }
-    return { jp, alts, fr: cap(f + tail), voc, why };
+  "wo.objet"() {
+    const past = coin(.6), o = { past, pol: coin(), neg: false, time: when(past), min: 2 }, a = pick(common.filter(a => pt(a) === "wo.objet"));
+    if (coin(.3)) return mais(a, o);
+    const c = cl(a, { ...o, neg: coin(.3) }); return Q(c.jp, c.fr + ".", c.tags, o.pol, { alts: c.alts });
   },
-
-  partno() {
-    const W = [["友達(ともだち)", "mon ami"], ["母(はは)", "ma mère"], ["先生(せんせい)", "le prof"], ["田中(たなか)さん", "Tanaka"]], w = pick(W), k = rnd(6), deW = w[1] === "le prof" ? "du prof" : "de " + w[1];
-    const G = [["手紙(てがみ)", "une lettre"], ["プレゼント", "un cadeau"], ["メール", "un mail"]], g = pick(G);
-    const V = [["日本(にほん)", "au Japon"], ["京都(きょうと)", "à Kyoto"], ["東京(とうきょう)", "à Tokyo"], ["フランス", "en France"]], v = pick(V);
-    const c = [
-      () => [`${w[0]}[への]${g[0]}`, `${g[1]} pour ${w[1]}`, "への", "Pour quelqu'un → への (にの n'existe pas).", [w, g]],
-      () => [`${w[0]}[からの]${g[0]}`, `${g[1]} de la part ${deW}`, "からの", "De la part de → からの.", [w, g]],
-      () => { const x = pick([["生活(せいかつ)", "la vie"], ["仕事(しごと)", "le travail"], ["勉強(べんきょう)", "les études"]]); return [`${v[0]}[での]${x[0]}`, `${x[1]} ${v[1]}`, "での", "On y fait quelque chose (で) + の → での. にの n'existe pas.", [[v[0], v[1].replace(/^\S+ /, "")], x]]; },
-      () => { const p = pick([["駅(えき)", "la gare"], ["大学(だいがく)", "la fac"], ["図書館(としょかん)", "la bibliothèque"]]); return [`${p[0]}[までの]道(みち)`, `le chemin jusqu'à ${p[1]}`, "までの", "Jusqu'à → までの.", [p, ["道(みち)", "le chemin"]]]; },
-      () => { const x = pick([["約束(やくそく)", "le rendez-vous"], ["話(はなし)", "la conversation"], ["旅行(りょこう)", "le voyage"]]); return [`${w[0]}[との]${x[0]}`, `${x[1]} avec ${w[1]}`, "との", "Avec quelqu'un → との.", [w, x]]; },
-      () => { const x = pick([["バス", "le bus"], ["電車(でんしゃ)", "le train"]]); if (coin()) { const n = 1 + rnd(12); return [`${heure(n)}[の]${x[0]}`, `${x[1]} de ${n} h`, "の", "Moment + nom → の seul. (時間 serait une durée.)", [x]]; } const p = pick(V.slice(1, 3)); return [`${p[0]}[からの]${x[0]}`, `${x[1]} qui vient de ${p[1].slice(2)}`, "からの", "En provenance de → からの.", [x]]; }
-    ][k]();
-    return maybeCloze({ jp: c[0], fr: cap(c[1]), voc: c[4] }, c[2], c[3], .4);
+  "wo.trajet"() {
+    const a = pick(tag("line")), past = coin(.6), pol = coin(), k = rnd(3);
+    if (k === 0) { const h = 5 + rnd(8), o = { past, pol }, s = pick([A.sortir, A.sortboul, A.desc]); return Q(`${pick(TIME[when(past)].slice(0, 1))[0]}、${heure(h)}[に]${obj(s)}${V(s, o)}`, `${TIME[when(past)][0][1]}, ${fr(s, "je", when(past))} à ${h} h.`, ["wo.trajet", "ni.heure", vt(s, pol)], pol); }
+    if (k === 1) { const s = pick([A.sortir, A.sortboul, A.desc, A.descbus, A.pont]), b = pick([A.akyo, A.amer, A.afac, A.abank, A.voirami, A.ahop].filter(b => s !== A.sortboul || b !== A.aboul)), t = when(past); return Q(`${TIME[t][0][0]}、${obj(s)}${TE(s)}、${obj(b)}${V(b, { past, pol })}`, `${TIME[t][0][1]}, ${fr(s, "je", t)} et ${fr(b, "je", t)}.`, ["wo.trajet", "te.suite", pt(b), vt(b, pol)], pol); }
+    const c = cl(a, { past, pol, neg: coin(.25), time: when(past), min: 1 }); return Q(c.jp, c.fr + ".", c.tags, pol, { alts: c.alts });
   },
-
-  nombre() {
-    const n = 2 + rnd(9), pol = coin(), why = "Nom が + nombre + verbe. Le nombre se met après le nom, sans particule. 一人, 二人, puis 〜人(にん).";
-    if (coin(.15)) return { jp: NB[n], fr: `${n} personnes`, voc: [], why };
-    if (coin(.4)) { const x = pick([["友達(ともだち)", "amis"], ["日本人(にほんじん)の友達(ともだち)", "amis japonais"], ["子供(こども)", "enfants"], ["兄弟(きょうだい)", "frères et sœurs"]]), m = 2 + rnd(5), past = false; return { jp: `${x[0]}[が]${NB[m]}${verb("いる", 2, { pol, past })}`, alts: [`${NB[m]}の${x[0]}が${verb("いる", 2, { pol, past })}`], fr: `J'ai ${m} ${x[1]}.`, pol, voc: [x], why }; }
-    const x = pick([["学生(がくせい)", "étudiants"], ["子供(こども)", "enfants"], ["観光客(かんこうきゃく)", "touristes"]]), p = pick(x[1] === "touristes" ? [P.parc, P.gare] : [["教室(きょうしつ)", "dans la salle de classe", "la salle de classe"], P.parc, P.bib]), past = coin(), e = verb("いる", 2, { pol, past });
-    if (coin(.25)) return { jp: `${p[0]}[に]${x[0]}[が]何人(なんにん)${e}${pol ? "か" : ""}？`, fr: elide(`Combien de ${x[1]} y ${past ? "avait" : "a"}-t-il`) .replace("avait-t-il", "avait-il") + ` ${p[1]} ?`, pol, voc: [x, [p[0], p[2]]], why };
-    return { jp: `${p[0]}[に]${x[0]}[が]${NB[n]}${e}`, alts: [`${p[0]}に${NB[n]}の${x[0]}が${e}`, `${x[0]}が${NB[n]}${p[0]}に${e}`], fr: `Il y ${past ? "avait" : "a"} ${n} ${x[1]} ${p[1]}.`, pol, voc: [x, [p[0], p[2]]], why };
+  "ni.etre"() {
+    const pol = coin(), p = pick([P.kyo, P.tok, P.osa, ["沖縄(おきなわ)", "à Okinawa"], ["大(おお)きい町(まち)", "dans une grande ville"], ["駅(えき)の近(ちか)く", "près de la gare"], ["海(うみ)の近(ちか)く", "près de la mer"]]);
+    if (coin(.55)) { const w = coin(.6) ? pick(PEOPLE) : null, d = coin(.5) ? pick(LONG) : null, neg = !d && coin(.3), past = !d && coin(.3), b = neg ? (past ? "n'habitait pas" : "n'habite pas") : past ? "habitait" : "habite", X = past ? ["前(まえ)は", "avant, "] : ["今(いま)", "en ce moment, "];
+      return Q(`${w ? w[0] + "は" : ""}${d ? "" : X[0]}${p[0]}[に]${d ? d[0] : ""}{${teiru("住(す)む", 1, { neg, past, pol })}|住(す)む}`, `${d ? "" : X[1]}${w ? w[1] + " " + b : (neg ? "je " : "j'") + b.replace("ait", "ais")} ${p[1]}${d ? " depuis " + d[1] : ""}.`, ["ni.etre", "te.iru", d && "duree.depuis", w && "waga.theme"], pol); }
+    const n = pick(THINGS.filter(n => /ホテル|旅館/.test(n.jp))), a = pick(n.a), past = coin(.6), t = pick(TIME[when(past)].filter(t => !/に/.test(t[0].at(-2)))), c = pick([P.kyo, P.osa, P.tok]);
+    return Q(`${t[0]}、${c[0]}の${adjJ(a, n)}[に]{${verb("泊(と)まる", 1, { past, pol })}|泊(と)まる}`, `${t[1]}, ${fr({ inf: "loger", c: "" }, "je", when(past))} dans ${adjN(a, n)} ${c[1]}.`, ["ni.etre", "adj.nom", "no.de", pol ? "verbe.poli" : "verbe.neutre"], pol);
   },
-
-  duree() {
-    const pol = coin(), k = rnd(5), past = coin();
-    if (k === 0) { const a = pick([A.lever, A.dormir, A.rentrer, A.sortir, A.arriver]), n = 5 + rnd(8), h = heure(n), it = { jp: h + "ごろ" + obj(a) + verb(a.v, a.g, { past, pol }), pol, voc: vocOf(a) };
-      const v = a === A.dormir ? (past ? "je me suis couché" : "je me couche") : fr(a, "je", past ? "past" : "pres");
-      it.alts = [h + "ごろに" + obj(a) + verb(a.v, a.g, { past, pol })]; it.fr = cap(`${v} vers ${n} h.`); it.why = "Un moment (« vers ») → ごろ."; if (a === A.dormir) it.voc = [[a.v, "se coucher, dormir"]];
-      return coin(.4) ? { ...it, ask: { inst: "Complète avec ごろ ou ぐらい", q: it.jp.replace("ごろ", "（　）"), hint: it.fr, a: "ごろ" } } : it; }
-    if (k === 1) { const a = pick(["livre", "jap", "trav", "nager", "courir", "dormir", "tele", "mus", "bus", "tennis"].map(x => A[x])), d = pick(DUREE), v = verb(a.v, a.g, { past: true, pol });
-      const it = { jp: obj(a) + d[0] + "ぐらい" + v, alts: [d[0] + "ぐらい" + obj(a) + v, obj(a) + d[0] + "くらい" + v, d[0] + "くらい" + obj(a) + v], fr: cap(fr(a, "je", "past")) + ` environ ${d[1]}.`, pol, voc: vocOf(a), why: "Une durée (« environ ») → ぐらい, sans に. Le mot contient 間, 分 ou か月 → ぐらい." };
-      return coin(.4) ? { ...it, ask: { inst: "Complète avec ごろ ou ぐらい", q: it.jp.replace("ぐらい", "（　）"), hint: it.fr, a: "ぐらい", alts: ["くらい"] } } : it; }
-    if (k === 2) { const a = pick(tag("dur")), d = pick(LONG), v = teiru(a.v, a.g, { pol }), p = a === A.trav ? P[pick(a.pl)] : null, pp = p ? p[0] + "[で]" : "";
-      return { jp: pp + obj(a) + d[0] + v, alts: [d[0] + pp + obj(a) + v, pp + d[0] + obj(a) + v, pp + obj(a) + d[0] + "間(かん)" + v], fr: cap(fr(a, "je", "pres")) + `${p ? " " + p[1] : ""} depuis ${d[1]}.`, pol, voc: [...vocOf(a), ...(p ? [[p[0], p[2]]] : [])], why: "« Depuis » + durée = la durée sans particule + ている." }; }
-    if (k === 3) { const a = pick(tag("freq")), n = 1 + rnd(4), f = `一週間(いっしゅうかん)に${FOIS[n]}`, v = verb(a.v, a.g, { pol }); return { jp: f + obj(a) + v, alts: [`週(しゅう)に${FOIS[n]}${obj(a)}${v}`, obj(a) + f + v, `一週間(いっしゅうかん)に${FOIS[n]}ぐらい${obj(a)}${v}`], fr: cap(fr(a, "je", "pres")) + ` ${n} fois par semaine.`, pol, voc: [...vocOf(a), ["一週間(いっしゅうかん)", "une semaine"], ["〜回(かい)", "… fois"]], why: "Fréquence : période + に + nombre de fois." }; }
-    const a = pick(["jap", "trav", "dormir"].map(x => A[x])), n = 1 + rnd(5), h = 1 + rnd(12), mom = coin(), v = verb(a.v, a.g, { past: true, pol });
-    return mom ? { jp: `${heure(h)}[に]${obj(A.lever)}${verb(A.lever.v, 2, { past: true, pol })}`, fr: `Je me suis levé à ${h} h.`, pol, voc: vocOf(A.lever), why: "Heure précise → 時 + に. 時間 = durée." }
-      : { jp: obj(a) + DUREE[n - 1][0] + v, alts: [DUREE[n - 1][0] + obj(a) + v], fr: cap(fr(a, "je", "past")) + ` ${DUREE[n - 1][1]}.`, pol, voc: vocOf(a), why: "Durée → 時間, sans particule." };
+  "ni.aller"() {
+    const past = coin(.6), pol = coin(), a = pick(tag("move", "move", "come", "arr")), w = has(a, "come") ? pick(PEOPLE) : coin(.3) ? pick(PEOPLE) : null;
+    if (!w && coin(.3)) return mais(a, { past, pol });
+    const c = cl(a, { past, pol, neg: coin(.3), who: w, time: when(past), min: 2 }); return Q(c.jp, c.fr + ".", c.tags, pol, { alts: c.alts });
   },
-
-  wo() {
-    const a = coin(.5) ? pick(tag("line")) : pick(tag("gen").filter(a => a.p === "を" && !a.tags.includes("line")));
-    return maybeCloze(free(a), "を", a.why || "Objet direct du verbe → を.");
+  "ni.heure"() {
+    const h = 5 + rnd(8), past = coin(.6), pol = coin(), t = when(past), D = pick([["月曜日(げつようび)", "lundi"], ["火曜日(かようび)", "mardi"], ["水曜日(すいようび)", "mercredi"], ["木曜日(もくようび)", "jeudi"], ["金曜日(きんようび)", "vendredi"], ["日曜日(にちようび)", "dimanche"], ["3月(さんがつ)", "en mars"], ["9月(くがつ)", "en septembre"]]);
+    if (coin(.45)) { const a = pick([A.lever, A.sortir, A.rentrer, A.arriver, A.aboul]), w = coin() ? pick(KIN) : null, T = pick(TIME[t].slice(0, 1).concat(past ? [] : TIME.pres.slice(0, 1))), pres = T[0].startsWith("毎"); return Q(`${w ? w[0] + "は" : ""}${T[0]}${heure(h)}[に]${obj(a)}${V(a, { past, pol })}`, `${T[1]}, ${fr(a, w ? "il" : "je", pres ? "pres" : t, false, { name: w && w[1], fem: w && w[2] })} à ${h} h.`, ["ni.heure", pt(a), vt(a, pol), w && "waga.theme"], pol); }
+    const a = pick(D[1].startsWith("en ") ? [A.akyo, A.atok, A.aosa, A.aoki, A.exam, A.rentfr] : common.filter(a => !has(a, "rare"))), c = ctx(a, { min: 1 });
+    return Q(`${D[0]}[に]${c.J}${V(a, { past, pol })}`, `${D[1]}, ${fr(a, "je", t)}${c.F}.`, ["ni.heure", ...c.tags, vt(a, pol)], pol);
   },
-
-  ni() {
-    if (coin(.2)) { const p = P[pick(["kyo", "tok", "osa"])], o = forms(), w = coin() ? pick(PEOPLE) : null, b = o.neg ? (o.past ? "n'habitait pas" : "n'habite pas") : o.past ? "habitait" : "habite";
-      return maybeCloze({ jp: `${w ? w[0] + "は" : ""}${p[0]}[に]${teiru("住(す)む", 1, o)}`, fr: cap(w ? `${w[1]} ${b} ${p[1]}.` : `${b[0] === "n" ? "je " + b.replace("ait", "ais") : "j'" + b.replace("ait", "ais")} ${p[1]}.`), pol: o.pol, voc: [["住(す)む", "habiter"], [p[0], p[2]]] }, "に", "住む (habiter) → に : on y est."); }
-    if (coin(.2)) { const h = 5 + rnd(7), a = pick([A.lever, A.sortir, A.rentrer]), o = { past: coin(), pol: coin() }; return maybeCloze({ jp: `${heure(h)}[に]${obj(a)}${verb(a.v, a.g, o)}`, fr: cap(fr(a, "je", o.past ? "past" : "pres")) + ` à ${h} h.`, pol: o.pol, voc: vocOf(a) }, "に", "Moment précis (heure, date) → に. Pas avec 今日, 明日, 毎日…"); }
-    const a = pick([...tag("ni"), ...tag("come")]), who = a.tags.includes("come") ? pick(PEOPLE) : null;
-    return maybeCloze(free(a, who ? { who, with: false } : {}), "に", a.why || "Destination → に (ou へ).");
+  "ni.qui"() {
+    const a = pick(list.filter(a => pt(a) === "ni.qui" && !has(a, "ban"))), past = coin(.65), pol = coin(), c = cl(a, { past, pol, neg: coin(.3), time: when(past), min: 1 });
+    if (coin(.3) && a.inf === "voir") { const b = pick([A.film, A.cafe, A.sushi, A.foot]), t = when(past); return Q(`${TIME[t][0][0]}、${obj(a)}${TE(a)}、${obj(b)}${V(b, { past, pol })}`, `${TIME[t][0][1]}, ${fr(a, "je", t)} et ${fr(b, "je", t)}.`, ["ni.qui", "te.suite", pt(b), vt(b, pol)], pol); }
+    return Q(c.jp, c.fr + ".", c.tags, pol, { alts: c.alts });
   },
-
-  de() {
-    const k = rnd(4), o = forms();
-    if (k < 2) { const a = pick(tag("gen").filter(a => a.pl.length)); return maybeCloze(free(a, { place: pick(a.pl), with: false }), "で", "On y FAIT quelque chose → で. (On y EST → に.)", .6); }
-    if (k === 2) { const m = pick([["バス", "en bus"], ["電車(でんしゃ)", "en train"], ["自転車(じてんしゃ)", "à vélo"], ["車(くるま)", "en voiture"]]), a = pick(["afac", "amer", "rentrer", "aosa"].map(x => A[x])), it = sent(a, { ...o, extra: [[m[0] + "[で]", m[1]]], time: coin() ? (o.past ? "past" : "fut") : null });
-      it.voc.push([m[0], m[1].replace(/^\S+ /, "")]); return maybeCloze(it, "で", "Le moyen (transport, outil, langue) → で."); }
-    if (coin(.35)) { const x = pick([["箸(はし)", "食(た)べる", 2, "manger", "avec des baguettes", "des baguettes"], ["日本語(にほんご)", "話(はな)す", 1, "parler", "en japonais", "le japonais"], ["日本語(にほんご)", "書(か)く", 1, "écrire", "en japonais", "le japonais"], ["ペン", "書(か)く", 1, "écrire", "au stylo", "un stylo"]]); return maybeCloze({ jp: `${x[0]}[で]${verb(x[1], x[2], o)}`, fr: cap(fr({ inf: x[3], c: x[4] }, "je", o.past ? "past" : "pres", o.neg)) + ".", pol: o.pol, voc: [[x[0], x[5]], [x[1], x[3]]] }, "で", "Le moyen (transport, outil, langue) → で."); }
-    const n = 2 + rnd(4), a = pick(["akyo", "aosa", "sushi", "film", "tennis", "amer"].map(x => A[x])), it = sent(a, { past: o.past, pol: o.pol, s: "on", extra: [[NB[n] + "[で]", `à ${n}`]], time: coin() ? (o.past ? "past" : "fut") : null });
-    return maybeCloze(it, "で", "« À N personnes » → N人で. (N人は = « les N dont on parle ».)");
+  "de.lieu"() {
+    const a = pick(common.filter(a => a.pl.length)), past = coin(.6), pol = coin(), p = P[pick(a.pl)], w = coin(.3) ? pick(PEOPLE) : null, t = when(past), T = pick(times(a, t)), neg = coin(.25), W = !w && !has(a, "solo") && coin(.5) ? pick(WITH) : null;
+    return Q(`${w ? w[0] + "は" : ""}${T[0]}${W ? W[0] : ""}${p[0]}[で]${obj(a)}${V(a, { past, pol, neg })}`, `${T[1]}, ${fr(a, w ? "il" : "je", t, neg, { name: w && w[1], fem: w && w[2] })} ${its(p[1], w)}${W ? " " + W[1] : ""}.`, ["de.lieu", W && W[2], pt(a), vt(a, pol), T[0].includes("[") && "ni.heure", w && "waga.theme"], pol);
   },
-
-  autres() {
-    const k = rnd(5), pol = coin(), past = coin();
-    if (k === 0) { const a = pick(["trav", "jap", "dormir"].map(x => A[x])), n = 1 + rnd(8), m = n + 1 + rnd(4), e = obj(a) + verb(a.v, a.g, { past, pol }); return maybeCloze({ jp: `${heure(n)}[から]${heure(m)}[まで]${e}`, alts: [`${obj(a)}${heure(n)}から${heure(m)}まで${verb(a.v, a.g, { past, pol })}`], fr: cap(fr(a, "je", past ? "past" : "pres")) + ` de ${n} h à ${m} h.`, pol, voc: vocOf(a) }, pick(["から", "まで"]), "から = à partir de · まで = jusqu'à."); }
-    if (k === 1) { const x = [P.gare, P.fac, P.mais, P.parc], i = rnd(4), a = x[i], b = x[(i + 1 + rnd(3)) % 4], d = pick(DUREE.slice(5)), m = pick([["バス", "en bus"], ["自転車(じてんしゃ)", "à vélo"], ["車(くるま)", "en voiture"]]), da_ = b[1];
-      return maybeCloze({ jp: `${a[0]}[から]${b[0]}[まで]${m[0]}[で]${d[0]}${verb("かかる", 1, { pol })}`, fr: `${("De " + a[2]).replace("De le", "Du")} ${da_}, il faut ${d[1]} ${m[1]}.`, pol, voc: [[a[0], a[2]], [b[0], b[2]], [m[0], m[1].replace(/^\S+ /, "")], ["かかる", "prendre (du temps)"]] }, pick(["から", "まで"]), "から = depuis · まで = jusqu'à · durée sans particule + かかる."); }
-    if (k === 2) { const c = pick([["フランス", "de France"], ["日本(にほん)", "du Japon"], ["アメリカ", "des États-Unis"], ["中国(ちゅうごく)", "de Chine"]]), w = pick(PEOPLE.slice(0, 1).concat([["友達(ともだち)", "mon ami"]])), o = { pol, past: true }; return maybeCloze({ jp: `${w[0]}は${c[0]}[から]${verb("来(く)る", 3, o)}`, fr: cap(`${w[1]} est venu ${c[1]}.`), pol, voc: [["来(く)る", "venir"]] }, "から", "Origine → から."); }
-    if (k === 3) { const w = pick([["友達(ともだち)", "avec un ami"], ["兄(あに)", "avec mon grand frère"], ["家族(かぞく)", "avec ma famille"], ["田中(たなか)さん", "avec Tanaka"]]), a = pick(["film", "sushi", "tennis", "akyo", "the"].map(x => A[x]).concat([{ n: "", p: "", v: "話(はな)す", g: 1, inf: "parler", c: "", tags: [] }])), neg = coin(.3);
-      return maybeCloze(sent(a, { past, neg, pol, extra: [[w[0] + "[と]", w[1]]], time: coin() ? (past ? "past" : "fut") : null }), "と", "Avec quelqu'un → と."); }
-    const a = pick(["akyo", "atok", "amer", "rentfr"].map(x => A[x])), it = sent(a, { past, pol, time: past ? "past" : "fut" }), jp = it.jp.replace("[に]", "[へ]");
-    return { ...it, jp, alts: [it.jp, ...it.alts], why: "Direction → へ (prononcé « e ») ou に, au choix." };
+  "de.moyen"() {
+    const past = coin(.6), pol = coin(), t = when(past);
+    if (coin(.65)) { const a = pick(tag("move").filter(a => !/fr|aoki/.test(a.id))), m = pick(MEANS), T = pick(TIME[t]), W = !has(a, "solo") && coin(.6) ? pick(WITH.slice(0, 4)) : null, neg = coin(.2); return Q(`${T[0]}${W ? W[0] : ""}${m[0]}${obj(a)}${V(a, { past, pol, neg })}`, `${T[1]}, ${fr(a, "je", t, neg)} ${m[1]}${W ? " " + W[1] : ""}.`, ["de.moyen", pt(a), W && W[2], vt(a, pol), T[0].includes("[") && "ni.heure"], pol); }
+    const x = pick([["箸(はし)", "寿司(すし)[を]食(た)べる", 2, "manger", "des sushis", "avec des baguettes"], ["日本語(にほんご)", "メール[を]書(か)く", 1, "écrire", "un mail", "en japonais"], ["日本語(にほんご)", "友達(ともだち)[と]話(はな)す", 1, "parler", "avec un ami", "en japonais"], ["カード", "ホテル代(だい)[を]払(はら)う", 1, "payer", "l'hôtel", "par carte"], ["英語(えいご)", "レポート[を]書(か)く", 1, "écrire", "un rapport", "en anglais"], ["ナイフ", "肉(にく)[を]切(き)る", 1, "couper", "la viande", "au couteau"], ["携帯(けいたい)", "写真(しゃしん)[を]撮(と)る", 1, "prendre", "des photos", "avec mon portable"]]);
+    const [n, v] = x[1].split(/(?<=\])/), T = TIME[t][0], neg = coin(.25), prt = n.includes("[と]") ? "to.avec" : "wo.objet";
+    return Q(`${T[0]}、${x[0]}[で]${n}{${verb(v, x[2], { past, neg, pol })}|${v}}`, `${T[1]}, ${fr({ inf: x[3], [prt === "wo.objet" ? "o" : "c"]: x[4] }, "je", t, neg)} ${x[5]}.`, ["de.moyen", prt, pol ? "verbe.poli" : "verbe.neutre"], pol);
   },
-
-  neutre() {
-    const o = notBase(false);
-    if (coin(.55)) { const [v, g, f] = pick(VERBS); return drill(v, f, NAMES(o), verb(v, g, o), whyVerb(v, g, o)); }
-    const a = pick([...tag("gen"), ...tag("come")]); return { ...free(a, { ...o, ...(a.tags.includes("come") ? { who: pick(PEOPLE), with: false } : {}) }), why: whyVerb(a.v, a.g, o) };
+  "de.nb"() {
+    const n = 2 + rnd(5), past = coin(.65), pol = coin(), t = when(past), a = pick(tag("inv").filter(a => !has(a, "solo") && !has(a, "line"))), T = pick(times(a, t)), p = a.pl.length && coin(.6) ? P[pick(a.pl)] : null;
+    if (coin(.25)) { const w = pick(PEOPLE), b = pick(tag("prog", "like").filter(b => !has(b, "solo") && b.id !== "auto")), c = ctx(b, { with: false, min: 1 }); return Q(`${w[0]}はいつも一人(ひとり)[で]${c.J}${V(b, { pol })}`, `${fr(b, "il", "pres", false, { name: w[1] })}${its(c.F, w)}, toujours ${w[2] ? "toute seule" : "tout seul"}.`, ["de.nb", ...c.tags, vt(b, pol), "waga.theme"], pol); }
+    return Q(`${T[0]}${NB[n]}[で]${p ? p[0] + "[で]" : ""}${obj(a)}${V(a, { past, pol })}`, `${T[1]}, ${fr(a, "on", t)}${p ? " " + p[1] : ""} à ${NF[n] || n}.`, ["de.nb", p && "de.lieu", pt(a), vt(a, pol), T[0].includes("[") && "ni.heure"], pol);
   },
-  poli() {
-    const o = forms(true);
-    if (coin(.55)) { const [v, g, f] = pick(VERBS); return drill(v, f, NAMES(o), verb(v, g, o), whyVerb(v, g, o)); }
-    const a = pick([...tag("gen"), ...tag("come")]); return { ...free(a, { ...o, ...(a.tags.includes("come") ? { who: pick(PEOPLE), with: false } : {}) }), why: whyVerb(a.v, a.g, o) };
+  "to.avec"() {
+    const past = coin(.6), pol = coin(), t = when(past), w = pick([["友達(ともだち)", "un ami"], ["兄(あに)", "mon grand frère"], ["家族(かぞく)", "ma famille"], ["田中(たなか)さん", "Tanaka"], ["彼女(かのじょ)", "ma copine"], ["会社(かいしゃ)の人(ひと)", "des collègues"], ["先生(せんせい)", "le prof"]]), a = pick(tag("inv").filter(a => !has(a, "solo"))), T = pick(times(a, t)), neg = coin(.2), p = a.pl.length && coin(.6) ? P[pick(a.pl)] : null;
+    return Q(`${T[0]}${w[0]}[と]${coin(.4) ? "一緒(いっしょ)に" : ""}${p ? p[0] + "[で]" : ""}${obj(a)}${V(a, { past, neg, pol })}`, `${T[1]}, ${fr(a, "je", t, neg)}${p ? " " + p[1] : ""} avec ${w[1]}.`, ["to.avec", p && "de.lieu", pt(a), vt(a, pol), T[0].includes("[") && "ni.heure"], pol);
   },
-
-  iruaru() {
-    const o = forms(), live = coin(), v = live ? ["いる", 2] : ["ある", 1], e = verb(v[0], v[1], o), k = rnd(4);
-    const why = live ? "Ça bouge tout seul → いる. Le lieu prend に." : "Ça ne bouge pas tout seul → ある (négatif : ない). Le lieu prend に.";
-    const ya = o.neg ? (o.past ? "il n'y avait pas" : "il n'y a pas") : o.past ? "il y avait" : "il y a";
-    const X = live ? [["子供(こども)", "des enfants"], ["猫(ねこ)", "un chat", "chats"], ["犬(いぬ)", "un chien", "chiens"], ["学生(がくせい)", "des étudiants"], ["観光客(かんこうきゃく)", "des touristes"], ["鳥(とり)", "des oiseaux"], ["人(ひと)", "des gens"]]
-      : [["椅子(いす)", "une chaise", "chaises"], ["木(き)", "des arbres"], ["ベンチ", "un banc", "bancs"], ["店(みせ)", "des magasins"], ["レストラン", "un restaurant", "restaurants"], ["花(はな)", "des fleurs"]];
-    if (k === 0) { const w = coin() ? ["誰(だれ)", "personne", "いる", 2] : ["何(なに)", "rien", "ある", 1], p = pick([P.ch, P.mais, P.parc, P.fac]), past = o.past; return { jp: `${p[0]}に${w[0]}も${verb(w[2], w[3], { ...o, neg: true })}`, fr: `Il n'y ${past ? "avait" : "a"} ${w[1]} ${p[1]}.`, pol: o.pol, voc: [[p[0], p[2]]], why: "Mot interrogatif + も + négatif = personne / rien. も remplace が." }; }
-    if (k === 1) { const h = live ? pick([["兄(あに)", "un grand frère"], ["姉(あね)", "une grande sœur"], ["妹(いもうと)", "une petite sœur"], ["子供(こども)", "un enfant"], ["猫(ねこ)", "un chat"]]) : pick([["車(くるま)", "une voiture"], ["時間(じかん)", "du temps"], ["お金(かね)", "de l'argent"], ["質問(しつもん)", "une question"], ["約束(やくそく)", "un rendez-vous"]]);
-      return { jp: h[0] + "[が]" + e, alts: [h[0] + "は" + e], fr: cap(elide(`${o.neg ? (o.past ? "je n'avais pas" : "je n'ai pas") : o.past ? "j'avais" : "j'ai"} ${o.neg ? negObj(h[1]) : h[1]}.`)), pol: o.pol, voc: [h], why: "« Avoir » = X が いる / ある : いる pour les personnes et animaux, ある pour le reste." }; }
-    const x = pick(X), p = pick([P.parc, P.gare, P.fac, P.mer].filter(p => !/海/.test(p[0]) || live)), many = !o.neg && coin();
-    if (k === 2 && x[1].startsWith("un")) return { jp: `${x[0]}は${p[0]}[に]${e}`, fr: cap(`${etre(x[1].replace("une ", "la ").replace("un ", "le "), o)} ${p[1]}.`), pol: o.pol, voc: [[x[0], x[1]], [p[0], p[2]]], why: "« X est à tel endroit » : X は lieu に いる / ある." };
-    return maybeCloze({ jp: `${p[0]}[に]${x[0]}[が]${many ? "たくさん" : ""}${e}`, alts: many ? [`${p[0]}にたくさん${x[0]}が${e}`, `${p[0]}にたくさんの${x[0]}が${e}`] : [`${p[0]}に${x[0]}は${e}`], fr: cap(elide(`${ya} ${many ? "beaucoup de " + (x[2] || x[1].replace("des ", "")) : o.neg ? negObj(x[1]) : x[1]} ${p[1]}.`)), pol: o.pol, voc: [[x[0], x[1]], [p[0], p[2]]] }, "に", why, .25);
+  "to.et"() {
+    const pol = coin(), past = coin(.7), t = when(past), S = pick([["買(か)う", 1, "acheter", [["パン", "du pain"], ["牛乳(ぎゅうにゅう)", "du lait"], ["野菜(やさい)", "des légumes"], ["果物(くだもの)", "des fruits"], ["卵(たまご)", "des œufs"], ["お菓子(かし)", "des gâteaux"], ["肉(にく)", "de la viande"]], [P.sup, P.kon]], ["食(た)べる", 2, "manger", [["寿司(すし)", "des sushis"], ["ケーキ", "du gâteau"], ["ラーメン", "des ramens"], ["サラダ", "de la salade"], ["魚(さかな)", "du poisson"]], [P.resto, P.mais]], ["撮(と)る", 1, "prendre en photo", 0], ["勉強(べんきょう)する", 3, "étudier", [["日本語(にほんご)", "le japonais"], ["英語(えいご)", "l'anglais"], ["歴史(れきし)", "l'histoire"], ["数学(すうがく)", "les maths"]], [P.bib, P.fac]]].filter(s => s[3]));
+    const [x, y] = S[3].slice().sort(() => Math.random() - .5), p = pick(S[4]), T = pick(TIME[t]), a = { inf: S[2], c: `${x[1]} et ${y[1]}` };
+    return Q(`${T[0]}${p[0]}[で]${x[0]}[と]${y[0]}[を]{${verb(S[0], S[1], { past, pol })}|${S[0]}}`, `${T[1]}, ${fr(a, "je", t)} ${p[1]}.`, ["to.et", "de.lieu", "wo.objet", S[1] === 3 ? "verbe.irr" : pol ? "verbe.poli" : "verbe.neutre", T[0].includes("[") && "ni.heure"], pol, { alts: [`${T[0]}${p[0]}で${y[0]}と${x[0]}を${verb(S[0], S[1], { past, pol })}`] });
   },
-
-  te() {
-    if (coin(.4)) { const [v, g, f] = pick(VERBS.filter(v => v[0] !== "ある")); return drill(v, f, "forme て", te(v, g), "Même règle que le passé : た → て, だ → で."); }
-    if (coin(.4)) { const a = pick([...tag("ask"), { n: "ここ", p: "に", v: "書(か)く", g: 1, inf: "écrire", c: "ici", tags: [] }, { n: "ちょっと", p: "", v: "待(ま)つ", g: 1, inf: "attendre", c: "un peu", tags: [] }, { n: "日本語(にほんご)", p: "で", v: "話(はな)す", g: 1, inf: "parler", c: "en japonais", tags: [] }]);
-      return { jp: obj(a) + te(a.v, a.g) + "ください", fr: cap(F[a.inf][3]) + " " + comp(a) + ", s'il vous plaît.", pol: true, voc: [[a.v, a.inf], ...(a.o ? [[a.n, a.o]] : [])], why: "Demander : forme て + ください." }; }
-    const r = pick([["lever", "douche", "petitdej", "sortir"], ["rentrer", "bain", "diner", "tele", "dormir"], ["voirami", "film", "sushi", "rentrer"], ["akyo", "photo", "souv", "rentrer"], ["livre", "devoirs", "dormir"], ["afac", "jap", "rentrer"]]).map(x => A[x]);
-    const n = Math.min(r.length, 2 + rnd(2)), i = rnd(r.length - n + 1), l = r.slice(i, i + n), past = coin(.75), pol = coin(), t = past ? "past" : "fut", tm = pick([["昨日(きのう)", "hier"], ["明日(あした)", "demain"]].slice(past ? 0 : 1, past ? 1 : 2));
-    const parts = l.map(a => fr(a, "je", t)), last = parts.pop();
-    return { jp: tm[0] + "、" + l.map((a, j) => obj(a) + (j < n - 1 ? te(a.v, a.g) + "、" : verb(a.v, a.g, { past, pol }))).join(""), fr: cap(`${tm[1]}, ${parts.join(", ")} et ${last}.`), pol, voc: l.flatMap(vocOf), why: "Enchaîner : て, て, puis seul le dernier verbe porte le temps et la politesse." };
+  "to.kara"() {
+    const pol = coin(), past = coin(.6), t = when(past);
+    if (coin(.5)) { const a = pick(tag("long").filter(a => a.pl.length)), h = 1 + rnd(7), m = h + 1 + rnd(4), T = TIME[t][0], p = P[pick(a.pl)]; return Q(`${T[0]}、${heure(h)}[から]${heure(m)}[まで]${p[0]}[で]${obj(a)}${V(a, { past, pol })}`, `${T[1]}, ${fr(a, "je", t)} ${p[1]} de ${h} h à ${m} h.`, ["to.kara", "de.lieu", pt(a), vt(a, pol)], pol); }
+    if (coin(.6)) { const X = [["家(いえ)", "chez moi"], ["駅(えき)", "la gare"], ["大学(だいがく)", "la fac"], ["会社(かいしゃ)", "le bureau"], ["空港(くうこう)", "l'aéroport"], ["ホテル", "l'hôtel"], ["病院(びょういん)", "l'hôpital"]].sort(() => Math.random() - .5), m = pick([["バス", "en bus"], ["自転車(じてんしゃ)", "à vélo"], ["車(くるま)", "en voiture"], ["タクシー", "en taxi"]]), d = pick(DUREE.slice(5)), [a, b] = X;
+      return Q(`${a[0]}[から]${b[0]}[まで]${m[0]}[で]${d[0]}ぐらい{${verb("かかる", 1, { pol })}|かかる}`, `${("de " + a[1]).replace("de le ", "du ")} ${("à " + b[1]).replace("à le ", "au ").replace("à chez", "jusque chez")}, il faut environ ${d[1]} ${m[1]}.`, ["to.kara", "de.moyen", "duree.duree", pol ? "verbe.poli" : "verbe.neutre"], pol); }
+    const c = pick([["フランス", "de France"], ["アメリカ", "des États-Unis"], ["中国(ちゅうごく)", "de Chine"], ["韓国(かんこく)", "de Corée"]]), w = pick([["友達(ともだち)", "un ami"], ["先生(せんせい)", "un prof"], ["学生(がくせい)", "un étudiant"]]), T = TIME.past[rnd(3)];
+    return Q(`${T[0]}、${c[0]}[から]${w[0]}[が]{${verb("来(く)る", 3, { past: true, pol })}|来(く)る}`, `${T[1]}, ${w[1]} est venu ${c[1]}.`, ["to.kara", "waga.sujet", "verbe.irr"], pol);
   },
-
-  teiru() {
-    const o = forms(), k = rnd(4), why = "て + いる, qui se conjugue comme un ichidan : ている, ていない, ていた, ていなかった.";
-    const short = jp => [jp.replace(/(て|で)い(?=(る|ます|た|ない|なか|ませ|まし)[^い]*$)/, "$1")];
-    const mk = (jp, f, voc, w) => ({ jp, alts: short(jp), fr: f, pol: o.pol, voc, why: w || why });
-    if (k === 0) { const c = pick([["結婚(けっこん)する", 3, "marié", "se marier"], ["眼鏡(めがね)をかける", 2, "L", "porter des lunettes"], ["帽子(ぼうし)をかぶる", 1, "C", "porter un chapeau"], ["コートを着(き)る", 2, "M", "porter un manteau"]]), w = pick(PEOPLE);
-      const p = o.neg ? (o.past ? "ne portait pas" : "ne porte pas") : o.past ? "portait" : "porte", x = { L: ["des lunettes", "de lunettes"], C: ["un chapeau", "de chapeau"], M: ["un manteau", "de manteau"] }[c[2]];
-      return mk(`${w[0]}は${teiru(c[0], c[1], o)}`, cap(x ? `${w[1]} ${p} ${x[+o.neg]}.` : `${etre(w[1], o)} marié.`), [[c[0], c[3]]], "Un état qui dure (marié, porter un vêtement, habiter) → ている."); }
-    if (k === 1) { const a = pick(tag("prog").filter(a => !/dormir/.test(a.id))), t = coin() ? ["毎日(まいにち)", "tous les jours"] : ["毎週(まいしゅう)", "toutes les semaines"]; o.past = o.neg = false; const pl = a.pl.length ? P[pick(a.pl)] : null; return mk(t[0] + (pl ? pl[0] + "[で]" : "") + obj(a) + teiru(a.v, a.g, o), cap(`${t[1]}, ${fr(a, "je", "pres")}${pl ? " " + pl[1] : ""}. (habitude, avec ている)`), [...vocOf(a), t, ...(pl ? [[pl[0], pl[2]]] : [])], "Une habitude → ている aussi."); }
-    const a = pick(tag("prog")), w = coin() ? pick(PEOPLE) : null, now = !o.past && coin(), pl = a.pl.length && coin(.4) ? P[pick(a.pl)] : null, s = w ? w[1] : "je";
-    const v = w ? (o.neg ? (o.past ? "n'était pas" : "n'est pas") : o.past ? "était" : "est") : o.neg ? (o.past ? "n'étais pas" : "ne suis pas") : o.past ? "étais" : "suis";
-    return mk((now ? "今(いま)、" : "") + (w ? w[0] + "は" : "") + (pl ? pl[0] + "[で]" : "") + obj(a) + teiru(a.v, a.g, o), cap(elide(`${now ? "en ce moment, " : ""}${s} ${v} en train de ${inf(a)}${pl ? " " + (w ? pl[1].replace("ma ", "sa ") : pl[1]) : ""}.`)), vocOf(a), "Action en cours → ている. " + why);
+  "to.raison"() {
+    const pol = coin(), good = coin();
+    if (good) { const r = pick([["天気(てんき)がいい", "il fait beau"], ["明日(あした)は休(やす)みだ", "demain c'est congé"], ["今日(きょう)は暇(ひま)だ", "je suis libre aujourd'hui"], ["時間(じかん)がある", "on a le temps"], ["春(はる)になった", "c'est le printemps"]]), a = pick(tag("inv").filter(a => !has(a, "solo") && !has(a, "soir"))), c = ctx(a, { with: false, min: 1 }), k = rnd(3), to = "一緒(いっしょ)に";
+      if (k === 0) return Q(`${r[0]}から、${to}${c.J}${pol ? verb(a.v, a.g, { neg: true, pol }) + "か？" : verb(a.v, a.g, { neg: true }) + "？"}`, `${r[1]}, alors ça ${pol ? "vous dirait" : "te dirait"} de ${inf(a, pol ? "vous" : "tu")}${c.F} ensemble ?`, ["to.raison", "volitif.inviter", ...c.tags], pol);
+      if (k === 1) return Q(`${r[0]}から、${c.J}{${vol(a.v, a.g, pol)}|${a.v}}`, `${r[1]}, alors ${nous(a)}${c.F} !`, ["to.raison", "volitif.allons", ...c.tags], pol);
+      return Q(`${r[0]}から、${c.J}${adjI(rad(a) + "たい", { pol })}`, `${r[1]}, alors je veux ${inf(a)}${c.F}.`, ["to.raison", "tai.tai", ...c.tags], pol); }
+    const r = pick([["忙(いそが)しい", "je suis occupé"], ["疲(つか)れている", "je suis fatigué"], ["時間(じかん)がない", "je n'ai pas le temps"], ["お金(かね)がない", "je n'ai pas d'argent"], ["雨(あめ)が降(ふ)っている", "il pleut"], ["頭(あたま)が痛(いた)い", "j'ai mal à la tête"], ["明日(あした)試験(しけん)がある", "j'ai un examen demain"]]), a = pick(tag("inv").filter(a => !has(a, "soir") && !/jap|repos|taxi|cuisine/.test(a.id) && (r[1] !== "il pleut" || has(a, "move") || /parc|mer/.test(a.pl.join())))), W = coin(), c = ctx(a, { with: false, min: r[1] === "il pleut" ? 1 : 0 }), T = r[0].startsWith("明日") ? ["今日(きょう)は", "aujourd'hui, "] : pick([["今日(きょう)は", "aujourd'hui, "], ["今晩(こんばん)は", "ce soir, "]]);
+    return W ? Q(`${r[0]}から、${T[0]}${c.J}${adjI(rad(a) + "たい", { neg: true, pol })}`, `${r[1]}, alors ${T[1]}je n'ai pas envie de ${inf(a)}${c.F}.`, ["to.raison", "tai.tai", ...c.tags], pol)
+      : Q(`${r[0]}から、${T[0]}${c.J}${V(a, { neg: true, pol })}`, `${r[1]}, alors ${T[1]}${fr(a, "je", "pres", true)}${c.F}.`, ["to.raison", ...c.tags, vt(a, pol)], pol);
   },
-
-  adj() {
-    const o = forms(), me = coin(.2), n = me ? null : pick(THINGS), a = pick(me ? ME : n.a);
-    if (coin(.35)) { const q = notBase(); return drill(a.jp, a.m, NAMES(q), adj(a, q), whyAdj(a, q)); }
-    if (!me && coin(.4)) {
-      const b = pick(n.a.filter(b => b !== a && !OPP.some(p => p.includes(kanji(a.jp)) && p.includes(kanji(b.jp))))), l = a.k === "na" ? a.jp + "で" : (a.jp === "いい" ? "よ" : a.jp.slice(0, -1)) + "くて", q = { past: o.past, pol: o.pol };
-      return { jp: `この${n.jp}は${l}、${adj(b, q)}`, fr: cap(`${etre(cet(n), q)} ${a[n.g]} et ${b[n.g]}.`), pol: o.pol, voc: [[n.jp, n.f], [a.jp, a.m], [b.jp, b.m]], why: "Relier deux adjectifs : い → くて, な → で (jamais と). Le dernier porte le temps." };
-    }
-    if (me) return { jp: adj(a, o), alts: ["私(わたし)は" + adj(a, o)], fr: cap(`${jeSuis(o)} ${a.m}.`), pol: o.pol, voc: [[a.jp, a.m]], why: whyAdj(a, o) };
-    return { jp: `この${n.jp}は${adj(a, o)}`, fr: cap(`${etre(cet(n), o)} ${a[n.g]}.`), pol: o.pol, voc: [[n.jp, n.f], [a.jp, a.m]], why: whyAdj(a, o) };
+  "mo.aussi"() {
+    const o = { past: coin(.6), neg: coin(.4), pol: coin() }, w = coin(.6) ? pick(PEOPLE) : null, x = o.neg ? "non plus" : "aussi", t = when(o.past), k = rnd(3);
+    if (k === 0) { const [n, m] = two(); return Q(`${n[0]}[も]${da("好(す)き", { pol: o.pol })}が、${m[0]}の方(ほう)[が]${da("好(す)き", { pol: o.pol })}`, `j'aime aussi ${n[1]}, mais je préfère ${m[1]}.`, ["mo.aussi", "comparer.prefere", "waga.gout"], o.pol); }
+    const a = pick(common), c = ctx(a, { time: t, min: 1, who: w });
+    return Q(`${w ? w[0] : "私(わたし)"}[も]${c.tm}${c.J}${V(a, o)}`, `${c.tf}${w ? fr(a, "il", t, o.neg, { name: `${w[1]} ${x}`, fem: w[2] }) : `moi ${x}, ${fr(a, "je", t, o.neg)}`}${c.F}.`, ["mo.aussi", ...c.tags, vt(a, o.pol)], o.pol);
   },
-
-  naru() {
-    const k = rnd(3), pol = coin(), stem = a => a.k === "na" ? a.jp + "に" : (a.jp === "いい" ? "よ" : a.jp.slice(0, -1)) + "く", why = "Devant un verbe : い → く, な → に (いい → よく). Devenir = + なる.";
-    if (coin(.35)) {
-      const past = coin(.7), v = verb("なる", 1, { past, pol }), nw = "Nom + に + なる (comme un adj. な). Adj. い → く + なる.";
-      if (coin(.35)) { const n = pick([["春(はる)", "le printemps"], ["夏(なつ)", "l'été"], ["秋(あき)", "l'automne"], ["冬(ふゆ)", "l'hiver"]]); return { jp: n[0] + "に" + v, fr: `${past ? "C'est devenu" : "Ça va devenir"} ${n[1]}.`, pol, voc: [n, ["なる", "devenir"]], why: nw }; }
-      if (coin(.4)) { const n = pick([["寒(さむ)い", "froid"], ["暑(あつ)い", "chaud"], ["涼(すず)しい", "frais"], ["暖(あたた)かい", "doux"]]); return { jp: n[0].slice(0, -1) + "く" + v, fr: `Il ${past ? "a commencé" : "va commencer"} à faire ${n[1]}.`, pol, voc: [n, ["なる", "devenir"]], why: nw }; }
-      const n = pick([["先生(せんせい)", "professeur"], ["医者(いしゃ)", "médecin"], ["会社員(かいしゃいん)", "employé de bureau"], ["学生(がくせい)", "étudiant"]]);
-      if (coin()) return { jp: n[0] + "に" + adjI("なりたい", { pol }), fr: `Je veux devenir ${n[1]}.`, pol, voc: [n, ["なる", "devenir"]], why: nw + " Vouloir : なりたい." };
-      const w = pick([PEOPLE[0], PEOPLE[1], ["友達(ともだち)", "mon ami"]]); return { jp: `${w[0]}は${n[0]}に${v}`, fr: cap(`${w[1]} ${past ? "est devenu" : "va devenir"} ${n[1]}.`), pol, voc: [n, ["なる", "devenir"]], why: nw };
-    }
-    if (k === 0) { const a = pick(Object.values(ADJ)), past = coin(); return drill(a.jp, a.m, `« devenir », ${past ? "passé" : "présent"}, ${pol ? "poli" : "neutre"}`, stem(a) + verb("なる", 1, { past, pol }), why); }
-    if (k === 1) { const x = pick([[THINGS[1], "きれい"], [THINGS[1], "広い"], [THINGS[2], "有名"], [THINGS[2], "高い"], [THINGS[6], "静か"], [THINGS[6], "便利"], [THINGS[6], "大きい"], [THINGS[7], "有名"], [THINGS[7], "大きい"], [THINGS[5], "高い"]]), n = x[0], a = ADJ[x[1]], t = pick(["past", "past", "fut"]), neg = coin(.25), e = n.g === "f" ? "e" : "";
-      return { jp: `この${n.jp}は${stem(a)}${verb("なる", 1, { past: t === "past", neg, pol })}`, fr: cap(cet(n)) + (t === "past" ? (neg ? " n'est pas" : " est") + ` devenu${e}` : neg ? " ne va pas devenir" : " va devenir") + ` ${a[n.g]}.`, pol, voc: [[n.jp, n.f], [a.jp, a.m], ["なる", "devenir"]], why }; }
-    const x = pick([["早(はや)い", "i", A.lever, "tôt", "tôt"], ["速(はや)い", "i", A.courir, "vite", "rapide"], ["静(しず)か", "na", { n: "", p: "", v: "話(はな)す", g: 1, inf: "parler", c: "", tags: [] }, "doucement", "calme"], ["きれい", "na", { n: "", p: "", v: "書(か)く", g: 1, inf: "écrire", c: "", tags: [] }, "proprement", "joli, propre"], ["遅(おそ)い", "i", A.rentrer, "tard", "tard, lent"]]), past = coin(), neg = coin(.3), o = { past, neg, pol }, ad = x[1] === "na" ? x[0] + "に" : x[0].slice(0, -1) + "く";
-    return { jp: ad + obj(x[2]) + verb(x[2].v, x[2].g, o), alts: x[2].n ? [obj(x[2]) + ad + verb(x[2].v, x[2].g, o)] : [], fr: cap(fr(x[2], "je", past ? "past" : "pres", neg)) + ` ${x[3]}.`, pol, voc: [[x[0], x[4]], ...vocOf(x[2])], why };
+  "mo.rien"() {
+    const past = coin(.7), pol = coin(), k = rnd(3), T = past ? pick(TIME.past.slice(0, 4)) : ["今日(きょう)は", "aujourd'hui"];
+    if (k === 0) { const p = pick([P.cl, P.parc, P.bib, P.mais, P.boul, P.gare]), v = coin() ? ["誰(だれ)", "personne", "いる", 2] : ["何(なに)", "rien", "ある", 1]; return Q(`${T[0].replace("は", "")}、${p[0]}[に]${v[0]}[も]{${verb(v[2], v[3], { neg: true, past, pol })}|${v[2]}}`, `${T[1]}, il n'y ${past ? "avait" : "a"} ${v[1]} ${p[1]}.`, ["mo.rien", "iruaru.ilya", "ni.etre"], pol); }
+    if (k === 1) { const w = pick([["パーティー", "à la fête"], ["大学(だいがく)", "à la fac"], ["会議(かいぎ)", "à la réunion"], ["授業(じゅぎょう)", "au cours"]]); return Q(`${T[0].replace("は", "")}、誰(だれ)[も]${w[0]}[に]{${verb("来(く)る", 3, { neg: true, past, pol })}|来(く)る}`, `${T[1]}, personne ${past ? "n'est venu" : "ne vient"} ${w[1]}.`, ["mo.rien", "ni.aller", "verbe.irr"], pol, { alts: [`${T[0].replace("は", "")}${w[0]}に誰(だれ)も${verb("来(く)る", 3, { neg: true, past, pol })}`] }); }
+    const v = pick([["食(た)べる", 2, "manger", [P.mais, P.resto]], ["飲(の)む", 1, "boire", [P.cafe, P.mais]], ["買(か)う", 1, "acheter", [P.grand, P.sup, P.kyo]], ["する", 3, "faire", [P.mais, P.boul]], ["読(よ)む", 1, "lire", [P.bib]], ["見(み)る", 2, "voir", [P.kyo]]]), p = pick(v[3]);
+    return Q(`${T[0]}${p[0]}[で]何(なに)[も]{${verb(v[0], v[1], { neg: true, past, pol })}|${v[0]}}`, `${T[1]}, ${fr({ inf: v[2], c: "" }, "je", past ? "past" : "pres", true).replace(" pas", " rien")} ${p[1]}.`, ["mo.rien", "de.lieu", v[1] === 3 ? "verbe.irr" : pol ? "verbe.poli" : "verbe.neutre"], pol);
   },
-
-  tai() {
-    const o = forms(), veux = o.neg ? (o.past ? "je ne voulais pas" : "je ne veux pas") : o.past ? "je voulais" : "je veux";
-    if (coin(.25)) { const n = pick([["車(くるま)", "une voiture"], ["時間(じかん)", "du temps"], ["猫(ねこ)", "un chat"], ["新(あたら)しいパソコン", "un nouvel ordinateur"], ["お金(かね)", "de l'argent"]].filter(n => !o.neg || !/temps|argent/.test(n[1]))); return maybeCloze({ jp: n[0] + "[が]" + adjI("ほしい", o), alts: [n[0] + "は" + adjI("ほしい", o)], fr: cap(elide(`${veux} ${o.neg ? negObj(n[1]) : n[1]}.`)), pol: o.pol, voc: [n] }, "が", "Vouloir une CHOSE → nom が ほしい. Se conjugue comme un adj. い.", .3); }
-    const a = pick([...tag("inv"), A.dormir, A.jap, A.rentrer, A.trav, A.souv]), t = base(a.v, a.g, "i") + "たい";
-    const why = "Vouloir FAIRE : radical de ます + たい. Se conjugue comme un adj. い : たくない, たかった.";
-    if (coin(.2)) return drill(a.v, gloss(a), `« vouloir », ${NAMES(o)}`, adjI(t, o), why);
-    if (coin(.2)) return { jp: obj(a) + adjI(t, { pol: o.pol }) + (o.pol ? "か？" : "？"), alts: [a.n + "が" + adjI(t, { pol: o.pol }) + (o.pol ? "か" : "")], fr: elide(`${o.pol ? "Vous voulez" : "Tu veux"} ${inf(a, o.pol ? "vous" : "tu")}`) + " ?", pol: o.pol, voc: vocOf(a), why };
-    const jp = obj(a) + adjI(t, o); return { jp, alts: a.p === "を" ? [jp.replace("[を]", "が"), jp.replace("[を]", "は")] : [jp.replace("[に]", "へ")], fr: cap(elide(`${veux} ${inf(a)}`)) + ".", pol: o.pol, voc: vocOf(a), why: why + (a.p === "を" ? " を et が marchent tous les deux." : "") };
+  "mo.deux"() {
+    const pol = coin(), neg = coin(), k = rnd(3), [x, y] = two();
+    if (k === 0) return Q(`${x[0]}[も]${y[0]}[も]${da("好(す)き", { neg, pol })}`, neg ? `je n'aime ni ${x[1]} ni ${y[1]}.` : `j'aime ${x[1]} et ${y[1]}, les deux.`, ["mo.deux", "waga.gout", "desu.conj"], pol, { alts: [`${y[0]}も${x[0]}も${da("好(す)き", { neg, pol })}`] });
+    if (k === 1) { const n = pickN(n => !n.L), a = pick(n.a), o = { neg, pol }; return think(`どちら[も]${adj(a, o)}`, `どちらも${adj(a, { neg })}`, neg ? `aucun${n.g === "f" ? "e" : ""} des deux (${pls(n)}) n'est ${a[n.g]}` : `les deux (${pls(n)}) : ${n.g === "f" ? "l'une comme l'autre est" : "l'un comme l'autre est"} ${a[n.g]}`, ["mo.deux", "adj.conj"], pol); }
+    const v = pick([["買(か)う", 1, "acheter"], ["食(た)べる", 2, "manger"], ["読(よ)む", 1, "lire"], ["見(み)る", 2, "voir"]]), w = coin() ? pick(MEN) : null;
+    return Q(`${w ? w[0] + "は" : ""}昨日(きのう)、どちら[も]{${verb(v[0], v[1], { past: true, neg, pol })}|${v[0]}}`, `hier, ${fr({ inf: v[2], c: "" }, w ? "il" : "je", "past", neg, { name: w && w[1] }).replace(" pas", "")} ${neg ? "aucun des deux" : "les deux"}.`, ["mo.deux", pol ? "verbe.poli" : "verbe.neutre", w && "waga.theme"], pol);
   },
-
-  volitif() {
-    const pol = coin(), k = rnd(4), why = "Volitif : godan -u → -ou (行こう), ichidan る → よう, しよう, こよう. Poli : radical + ましょう.";
-    if (k === 0) { const [v, g, f] = pick(VERBS.filter(v => !/知|分|死|ある|住/.test(v[0]))); return drill(v, f, `volitif (« faisons-le ! »), ${pol ? "poli" : "neutre"}`, vol(v, g, pol), why); }
-    if (k === 1) { const a = pick(tag("offer").concat(A.diner, A.gateau)); return { jp: obj(a) + vol(a.v, a.g, pol) + "か？", fr: cap(elide(`je ${pol ? "vous" : "te"} ${F[a.inf][0]} ${comp(a)}`)) + " ?", pol, voc: vocOf(a), why: "Proposer de faire pour l'autre : ましょうか / ようか. Ichidan : on enlève seulement る (開けましょうか)." }; }
-    const a = pick(tag("inv")), to = coin(.4) ? "一緒(いっしょ)に" : "";
-    if (k === 2) return { jp: to + obj(a) + (pol ? verb(a.v, a.g, { neg: true, pol }) + "か？" : verb(a.v, a.g, { neg: true }) + "？"), fr: elide(`Ça ${pol ? "vous dirait" : "te dit"} de ${inf(a, pol ? "vous" : "tu")}`) + (to ? " ensemble ?" : " ?"), reg: `${pol ? "poli" : "neutre"}, invitation`, voc: [...vocOf(a), ...(to ? [["一緒(いっしょ)に", "ensemble"]] : [])], why: "Inviter : 〜ませんか (poli), 〜ない？ (neutre). Pas 〜たいですか." };
-    return { jp: to + obj(a) + vol(a.v, a.g, pol), fr: cap(`${F[a.inf][2]} ${comp(a)}`).trim() + (to ? " ensemble !" : " !"), pol, voc: [...vocOf(a), ...(to ? [["一緒(いっしょ)に", "ensemble"]] : [])], why };
+  "no.de"() {
+    const pol = coin(), n = pickN(n => !n.L), w = pick(PEOPLE.concat([["私(わたし)", "MOI"]])), o = { past: coin(.3), neg: coin(.35), pol }, a = pick(n.a.filter(a => !/いい/.test(a.jp))), f = w[1] === "MOI" ? `${n.g === "f" && !voy(n.f) ? "ma" : "mon"} ${n.f}` : `${def(n)} ${("de " + w[1]).replace("de le ", "du ")}`;
+    if (coin(.35)) { const D = pick([["こ", "ici"], ["そ", "près de toi"], ["あ", "là-bas"]]); return Q(da(`${D[0]}れは${w[0]}の${n.jp}`, { neg: o.neg, pol }), `ça (${D[1]}), ${o.neg ? "ce n'est pas" : "c'est"} ${f}.`, ["no.de", "kosoado.distance", "desu.conj"], pol); }
+    if (coin(.3)) { const c = pick([["緑(みどり)", "vert", "verte"], ["ピンク", "rose", "rose"], ["紫(むらさき)", "violet", "violette"]]), m = pick([["シャツ", "chemise", 2], ["かばん", "sac", 1], ["帽子(ぼうし)", "chapeau", 1], ["スカート", "jupe", 2]]), T = pick(TIME.past.slice(0, 4)); return Q(`${T[0]}デパート[で]${c[0]}[の]${m[0]}[を]{${verb("買(か)う", 1, { past: true, pol })}|買(か)う}`, `${T[1]}, j'ai acheté un${m[2] === 2 ? "e" : ""} ${m[1]} ${c[m[2]]} au grand magasin.`, ["no.de", "de.lieu", "wo.objet", pol ? "verbe.poli" : "verbe.neutre"], pol); }
+    return think(`${w[0]}[の]${n.jp}は${adj(a, o)}`, `${w[0]}の${n.jp}は${adj(a, { ...o, pol: false })}`, `${etre(f, o)} ${a[n.g]}`, ["no.de", "adj.conj"], pol);
   },
-
-  niiku() {
-    const o = { ...forms(), neg: coin(.2) }, t = coin(.4) ? (o.past ? "past" : "fut") : null, tm = t ? pick(TIME[t]) : null, d = pick([["行(い)く", 1, "aller"], ["行(い)く", 1, "aller"], ["帰(かえ)る", 1, "rentrer"], ["来(く)る", 3, "venir"]]);
-    const why = "Radical de ます + に + 行く / 来る / 帰る. Avec un nom en する, juste le nom : 買い物に行く.";
-    const suru = coin(.25) && d[2] !== "rentrer" ? pick([["買(か)い物(もの)", "faire les courses", "les courses"], ["旅行(りょこう)", "R", "le voyage"], ["勉強(べんきょう)", "étudier", "les études"]]) : null;
-    const a = d[2] === "rentrer" ? pick([{ n: "昼(ひる)ご飯(はん)", p: "を", v: "食(た)べる", g: 2, inf: "manger", o: "à midi", tags: [] }, A.dormir]) : pick(tag("go"));
-    const w = d[2] === "venir" ? pick([["友達(ともだち)", "mon ami"], ["田中(たなか)さん", "Tanaka"]]) : null;
-    const go = { inf: d[2], c: "" }, tense = o.past ? "past" : tm ? "fut" : "pres", pl = d[2] === "aller" && !suru && a.pl.some(p => /kyo|tok|osa|mer|grand|parc/.test(p)) && coin(.5) ? P[pick(a.pl.filter(p => /kyo|tok|osa|mer|grand|parc/.test(p)))] : null;
-    const what = suru ? (suru[1] === "R" ? "en voyage" : suru[1]) : a.n.startsWith("昼") ? "déjeuner" : inf(a);
-    const g = verb(d[0], d[1], o), S = suru ? suru[0] : obj(a) + base(a.v, a.g, "i"), jp = (tm ? tm[0] : "") + (w ? w[0] + "[が]" : "") + (pl ? pl[0] + "[に]" : "") + S + "[に]" + g;
-    return { jp, alts: [jp.replace("[が]", "は"), ...(w && tm ? [w[0] + "が" + tm[0] + S + "に" + g, w[0] + "は" + tm[0] + S + "に" + g] : []), ...(pl ? [jp.replace("[に]", "へ"), jp.replace("[に]", "で")] : [])], fr: cap((tm ? tm[1] + ", " : "") + fr(go, w ? "il" : "je", tense, o.neg, { name: w && w[1] }) + (pl ? " " + pl[1] : "") + " " + what).trim() + ".", pol: o.pol, voc: [...(suru ? [[suru[0], suru[2]]] : a.n.startsWith("昼") ? [[a.n, "le déjeuner"], [a.v, "manger"]] : vocOf(a)), [d[0], d[2]], ...(pl ? [[pl[0], pl[2]]] : []), ...(tm ? [tm] : [])], why };
+  "no.comb"() {
+    const pol = coin(), past = coin(.65), w = pick([["友達(ともだち)", "mon ami"], ["母(はは)", "ma mère"], ["先生(せんせい)", "le prof"], ["田中(たなか)さん", "Tanaka"], ["両親(りょうしん)", "mes parents"]]), deW = ("de " + w[1]).replace("de le ", "du "), k = rnd(4), T = pick(TIME[when(past)]), tt = T[0].includes("[") && "ni.heure", t = when(past);
+    if (k === 0) { const [g, v] = pick([[["手紙(てがみ)", "une lettre"], ["書(か)く", 1, "écrire"]], [["プレゼント", "un cadeau"], ["買(か)う", 1, "acheter"]], [["メール", "un mail"], ["書(か)く", 1, "écrire"]], [["お土産(みやげ)", "un souvenir"], ["買(か)う", 1, "acheter"]]]); return Q(`${T[0]}${w[0]}[への]${g[0]}[を]{${verb(v[0], v[1], { past, pol })}|${v[0]}}`, `${T[1]}, ${fr({ inf: v[2], c: g[1] }, "je", t)} pour ${w[1]}.`, ["no.comb", "wo.objet", pol ? "verbe.poli" : "verbe.neutre", tt], pol); }
+    if (k === 1) { const g = pick([["手紙(てがみ)", "la lettre"], ["メール", "le mail"]]); return Q(`${T[0]}${w[0]}[からの]${g[0]}[を]{${verb("読(よ)む", 1, { past, pol })}|読(よ)む}`, `${T[1]}, ${fr({ inf: "lire", c: g[1] }, "je", t)} ${deW} (reçu${g[0] === "メール" ? "" : "e"} de sa part).`.replace("mes parents (reçue de sa", "mes parents (reçue de leur").replace("mes parents (reçu de sa", "mes parents (reçu de leur"), ["no.comb", "wo.objet", pol ? "verbe.poli" : "verbe.neutre", tt], pol); }
+    if (k === 2) { const v = pick([["日本(にほん)", "au Japon"], ["京都(きょうと)", "à Kyoto"], ["東京(とうきょう)", "à Tokyo"], ["外国(がいこく)", "à l'étranger"]]), x = pick([["生活(せいかつ)", "la vie", "楽しい 大変 便利 忙しい"], ["仕事(しごと)", "le travail", "大変 面白い 難しい 楽しい"], ["旅行(りょこう)", "le voyage", "楽しい 大変 長い 短い"]]), a = ADJ[pick(x[2].split(" "))], o = { past: coin(), neg: coin(.3), pol }; return think(`${v[0]}[での]${x[0]}は${adj(a, o)}`, `${v[0]}での${x[0]}は${adj(a, { ...o, pol: false })}`, `${etre(`${x[1]} ${v[1]}`, o)} ${a[x[1].startsWith("la") ? "f" : "m"].replace("occupée", "bien remplie")}`, ["no.comb", "adj.conj"], pol); }
+    const D = pick([["土曜日(どようび)", "samedi"], ["明日(あした)", "demain"], ["金曜日(きんようび)", "vendredi"]]), d = D[0].startsWith("明") ? "" : "[に]", neg = coin(.2);
+    return Q(`${D[0]}${d}${w[0]}[との]約束(やくそく)[が]{${verb("ある", 1, { neg, pol })}|ある}`, `${D[1]}, ${neg ? "je n'ai pas de" : "j'ai"} rendez-vous avec ${w[1]}.`, ["no.comb", "iruaru.avoir", d && "ni.heure"], pol);
   },
-
-  wakaru() {
-    const o = forms();
-    if (coin()) { const n = pick([["日本語(にほんご)", "le japonais"], ["英語(えいご)", "l'anglais"], ["フランス語(ご)", "le français"], ["漢字(かんじ)", "les kanjis"], ["質問(しつもん)", "la question"], ["意味(いみ)", "le sens"]]), a = { inf: "comprendre", c: n[1] }; return maybeCloze({ jp: `${n[0]}[が]${verb("分(わ)かる", 1, o)}`, alts: [`${n[0]}は${verb("分(わ)かる", 1, o)}`], fr: cap(fr(a, "je", o.past ? "past" : "pres", o.neg)) + ".", pol: o.pol, voc: [n, ["分(わ)かる", "comprendre"]] }, "が", "分かる → が (jamais を)."); }
-    const n = pick([["田中(たなか)さん", "Tanaka"], ["この店(みせ)", "ce magasin"], ["この歌(うた)", "cette chanson"], ["あの人(ひと)", "cette personne là-bas"], ["この町(まち)", "cette ville"], ["この漢字(かんじ)", "ce kanji"]]), v = o.neg ? verb("知(し)る", 1, o) : teiru("知(し)る", 1, o);
-    return maybeCloze({ jp: `${n[0]}[を]${v}`, alts: [`${n[0]}は${v}`, `${n[0]}を${v.replace("ている", "てる").replace("ています", "てます").replace("ていた", "てた").replace("ていまし", "てまし")}`], fr: `Je ${o.neg ? "ne " : ""}${o.past ? "connaissais" : "connais"}${o.neg ? " pas" : ""} ${n[1]}.`, pol: o.pol, voc: [["知(し)る", "connaître, savoir"], ...(n[1] === "Tanaka" ? [] : [n])] }, "を", "知る → を. Oui : 知っている. Non : 知らない / 知りません (jamais 知っていない).", .3);
+  /* ── Conjugaison ── */
+  "desu.conj"() {
+    const o = { past: coin(), neg: coin(.4), pol: coin() }, k = rnd(4), w = pick(MEN), n = pick(JOBS);
+    if (k === 0) { const p = pick([P.fac, ["高校(こうこう)", "de lycée"], ["病院(びょういん)", "à l'hôpital"]]), j = p[1] === "à l'hôpital" ? pick([JOBS[1], JOBS[4]]) : JOBS[0], X = o.past ? ["去年(きょねん)、", "l'an dernier, "] : ["", ""]; return think(`${X[0]}${w[0]}は${p[0]}[の]${da(j[0], o)}`, `${X[0]}${w[0]}は${p[0]}の${da(j[0], { ...o, pol: false })}`, `${X[1]}${etre(w[1], o)} ${j[1]} ${p[1]}`, ["desu.conj", "no.de", "waga.theme"], o.pol); }
+    if (k === 1) { const x = pick([["休(やす)み", "congé"], ["雨(あめ)", "un jour de pluie"], ["祝日(しゅくじつ)", "un jour férié"], ["誕生日(たんじょうび)", "mon anniversaire"]]), T = o.past ? pick([["昨日(きのう)", "hier"], ["一昨日(おととい)", "avant-hier"]]) : ["今日(きょう)", "aujourd'hui"], a = pick(tag("inv").filter(a => !has(a, "solo") && !has(a, "soir"))), c = ctx(a, { min: 1 }), v = V(a, { past: o.past, pol: o.pol, neg: o.neg }), t = o.past ? "past" : "pres"; return Q(`${T[0]}は${da(x[0], { past: o.past, neg: o.neg })}から、${c.J}${v}`, `${T[1]}, ${o.neg ? (o.past ? "ce n'était pas" : "ce n'est pas") : o.past ? "c'était" : "c'est"} ${x[1]}, alors ${fr(a, "je", t, o.neg)}${c.F}.`, ["desu.conj", "to.raison", ...c.tags, vt(a, o.pol)], o.pol); }
+    if (k === 2) { const m = pick(JOBS.filter(m => m !== n)); return Q(`${w[0]}は${n[0]}じゃなくて、${da(m[0], { past: o.past, pol: o.pol })}`, `${w[1]} ${o.past ? "n'était" : "n'est"} pas ${n[1]}, mais ${m[1]}.`, ["desu.conj", "adj.et", "waga.theme"], o.pol, { note: "じゃない à la forme て : じゃなくて = « ce n'est pas…, mais… »." }); }
+    const [x, y] = pick([["大(おお)きい学校(がっこう)", "une grande école"], ["古(ふる)い病院(びょういん)", "un vieil hôpital"], ["小(ちい)さい図書館(としょかん)", "une petite bibliothèque"], ["静(しず)かな町(まち)", "une ville calme"], ["有名(ゆうめい)なお寺(てら)", "un temple célèbre"], ["広(ひろ)い公園(こうえん)", "un grand parc"], ["きれいなホテル", "un bel hôtel"]]);
+    return Q(`前(まえ)は、ここ[は]${da(x, { past: true, neg: o.neg, pol: o.pol })}`, `avant, ici, ${o.neg ? "ce n'était pas" : "c'était"} ${y}.`, ["desu.conj", "adj.nom", "kosoado.distance"], o.pol);
   },
-
-  toiu() {
-    const pol = coin(), w = pick([["田中(たなか)さん", "Tanaka"], ["友達(ともだち)", "mon ami"], ["兄(あに)", "mon grand frère"]]), why = "Paroles rapportées : phrase au NEUTRE + と言う.";
-    if (coin(.2)) { const x = pick([["これ", "ça"], ["「merci」", "« merci »"], ["「livre」", "« livre »"], ["「bonjour」", "« bonjour »"]]); return { jp: `${x[0]}は日本語(にほんご)で何(なん)と${verb("言(い)う", 1, { pol })}${pol ? "か" : ""}？`, fr: `Comment dit-on ${x[1]} en japonais ?`, pol, voc: [["言(い)う", "dire"]], why: "« Comment dit-on… ? » = 〜は日本語で何と言いますか." }; }
-    const said = verb("言(い)う", 1, { past: true, pol });
-    if (coin(.35)) { const a = pick(ME.concat([ADJ["大変"]])), o = { neg: coin(.4) }, dur = a === ADJ["大変"]; return { jp: `${w[0]}[は]${adj(a, o)}[と]${said}`, fr: cap(`${w[1]} a dit ${dur ? "que c'" : "qu'il "}${o.neg ? (dur ? "" : "n'") : ""}était${o.neg ? " pas" : ""} ${a.m}.`).replace("que c'était pas", "que ce n'était pas"), pol, voc: [[a.jp, a.m], ["言(い)う", "dire"]], why: why + (a.k === "na" && !o.neg ? " Avec un adj. な : だ + と." : "") }; }
-    const a = pick(tag("gen")), past = coin(), neg = coin(.25), tm = pick(TIME[past ? "past" : "fut"]);
-    return { jp: `${w[0]}[は]${tm[0]}${obj(a)}${verb(a.v, a.g, { past, neg })}[と]${said}`, fr: cap(`${w[1]} a dit ${elide("que " + fr(a, "il", past ? "saidPast" : "saidFut", neg))} ${tm[1]}.`), pol, voc: [...vocOf(a), tm, ["言(い)う", "dire"]], why };
+  "verbe.neutre": () => verbal(false),
+  "verbe.poli": () => verbal(true),
+  "verbe.irr"() {
+    const past = coin(.7), pol = coin(), a = pick(list.filter(a => a.g === 3 && !has(a, "x"))), w = has(a, "come") || coin(.35) ? pick(PEOPLE) : null, o = { past, pol, neg: coin(.45), who: w, time: when(past), min: 2 };
+    const c = cl(a, o); return Q(c.jp, c.fr + ".", ["verbe.irr", ...c.tags], pol, { alts: c.alts, note: whyVerb(a.v, a.g, o) });
   },
-
-  nokoto() {
-    const pol = coin(), k = rnd(3), o = forms(pol);
-    if (k === 0) { const a = pick(tag("like")), h = coin(.25); if (h) o.neg = false; return { jp: `${obj(a)}${a.v}の[が]${da(h ? "嫌(きら)い" : "好(す)き", o)}`, alts: [`${obj(a)}${a.v}のは${da(h ? "嫌(きら)い" : "好(す)き", o)}`, `${obj(a)}${a.v}ことが${da(h ? "嫌(きら)い" : "好(す)き", o)}`], fr: cap(elide(`je ${h ? (o.past ? "détestais" : "déteste") : o.neg ? (o.past ? "n'aimais pas" : "n'aime pas") : o.past ? "aimais" : "aime"} ${inf(a)}`)) + ".", pol, voc: [...vocOf(a), h ? ["嫌(きら)い", "détesté"] : ["好(す)き", "aimé, qui plaît"]], why: "Aimer FAIRE : verbe neutre + の が 好き." }; }
-    if (k === 1) { const a = pick(tag("hob")), w = coin() ? pick(PEOPLE) : null; return { jp: `${w ? w[0] + "の" : ""}趣味(しゅみ)は${obj(a)}${a.v}こと${pol ? "です" : "だ"}`, alts: w ? [] : [`私(わたし)の趣味(しゅみ)は${obj(a)}${a.v}こと${pol ? "です" : "だ"}`], fr: cap(elide(`${w ? (w[1] === "le prof" ? "le passe-temps du prof" : "le passe-temps de " + w[1]) : "mon passe-temps"}, c'est de ${inf(a)}`)) + ".", pol, voc: [...vocOf(a), ["趣味(しゅみ)", "passe-temps"]], why: "« C'est de faire… » → verbe neutre + こと + です. Ici こと obligatoire, pas の." }; }
-    const a = pick(tag("can")), w = coin() ? pick(PEOPLE) : null, s = w ? 1 : 0, v = o.past ? ["savais", "savait"][s] : ["sais", "sait"][s];
-    return { jp: `${w ? w[0] + "は" : ""}${obj(a)}${a.v}こと[が]${verb("できる", 2, o)}`, alts: [`${w ? w[0] + "は" : ""}${obj(a)}${a.v}ことは${verb("できる", 2, o)}`], fr: cap(elide(`${w ? w[1] : "je"} ${o.neg ? "ne " + v + " pas" : v} ${inf(a, w ? "il" : "je")}`)) + ".", pol, voc: [...vocOf(a), ["できる", "pouvoir, savoir faire"]], why: "Pouvoir / savoir faire : verbe neutre + ことができる." };
+  "adj.conj"() {
+    const o = { past: coin(.65), neg: coin(.45), pol: coin() }, n = pickN(), a = pick(n.a);
+    if (coin(.55)) { const r = rel(n, { past: true, who: coin(.3) ? pick(PEOPLE) : null }), q = { ...o, past: n.v[0][2] !== "acheter" && !n.L ? o.past : coin(.3) }; return think(`${r.jp}は${adj(a, q)}`, `${r.jp}は${adj(a, { ...q, pol: false })}`, `${etre(r.fr, q)} ${a[n.g]}`, ["adj.conj", ...r.tags], o.pol, { note: whyAdj(a, q), alts: r.alt ? [`${r.alt}は${adj(a, q)}`] : [] }); }
+    const [x, y] = [a, pick(n.a.filter(b => !clash(a, b)))], q = { past: o.past, pol: o.pol }; if (!y) return R["adj.conj"]();
+    return Q(`あの${n.jp}は${adj(x, q)}が、${adj(y, { ...q, neg: true })}`, `${etre(cet(n) + " (là-bas)", q)} ${x[n.g]}, mais ${etre(n.g === "f" ? "elle" : "il", { ...q, neg: true })} ${y[n.g]}.`, ["adj.conj", "kosoado.distance", "waga.oppose"], o.pol, { note: whyAdj(y, { ...q, neg: true }) });
   },
-  /* ───── Sections 11 et 12 ───── */
-  comparer() {
-    const pol = coin(), k = rnd(4), D = pol ? "です" : "";
-    if (k === 3) {
-      if (coin(.4)) { const [a, b] = pick([[PEOPLE[0], PEOPLE[1]], [PEOPLE[1], PEOPLE[2]], [PEOPLE[2], PEOPLE[0]], [PEOPLE[1], PEOPLE[0]]]), x = pick([["背(せ)", "高(たか)い", "est plus grand", "taille", "haut"], ["背(せ)", "低(ひく)い", "est plus petit", "taille", "bas"], ["髪(かみ)", "長(なが)い", "a les cheveux plus longs", "cheveux", "long"]]);
-        return maybeCloze({ jp: `${a[0]}は${b[0]}[より]${x[0]}が${adjI(x[1], { pol })}`, fr: cap(`${a[1]} ${x[2]} que ${b[1]}.`), pol, voc: [[x[0], x[3]], [x[1], x[4]]] }, "より", "X は Y より + adjectif : X est plus … que Y. より se colle à celui qui sert de repère.", .3); }
-      const n = pick(THINGS), a = pick(n.a.filter(a => a.jp !== "いい")), f = n.g === "f", c = a.jp === "安(やす)い" ? `moins ch${f ? "ère" : "er"}` : a.jp === "おいしい" ? `meilleur${f ? "e" : ""}` : "plus " + a[n.g];
-      return maybeCloze({ jp: `この${n.jp}はあの${n.jp}[より]${adj(a, { pol })}`, alts: [`この${n.jp}はあれより${adj(a, { pol })}`, `この${n.jp}の方(ほう)があの${n.jp}より${adj(a, { pol })}`], fr: cap(`${cet(n)}-ci est ${c} que ${f ? "celle" : "celui"}-là (loin).`), pol, voc: [[n.jp, n.f], [a.jp, a.m]] }, "より", "X は Y より + adjectif : X est plus … que Y. L'adjectif ne change pas.", .3);
-    }
-    const P2 = pick([[["コーヒー", "le café"], ["紅茶(こうちゃ)", "le thé noir"]], [["サッカー", "le foot"], ["野球(やきゅう)", "le base-ball"]], [["肉(にく)", "la viande"], ["魚(さかな)", "le poisson"]], [["犬(いぬ)", "les chiens"], ["猫(ねこ)", "les chats"]], [["夏(なつ)", "l'été"], ["冬(ふゆ)", "l'hiver"]], [["海(うみ)", "la mer"], ["山(やま)", "la montagne"]], [["電車(でんしゃ)", "le train"], ["バス", "le bus"]], [["寿司(すし)", "les sushis"], ["ラーメン", "les ramens"]], [["春(はる)", "le printemps"], ["秋(あき)", "l'automne"]]]);
-    const [a, b] = coin() ? P2 : [P2[1], P2[0]], at = s => ("à " + s).replace("à les ", "aux ").replace("à le ", "au ");
-    if (k === 0) return { jp: `${a[0]}と${b[0]}、どちらが好(す)き${D}${pol ? "か" : ""}？`, alts: ["どちら", "どっち"].flatMap(q => ["", "と"].flatMap(t => ["好(す)き", "いい"].map(g => `${a[0]}と${b[0]}${t}${q}が${g}${D}${pol ? "か" : ""}？`))), fr: `${pol ? "Vous préférez" : "Tu préfères"} ${a[1]} ou ${b[1]} ?`, pol, voc: [a, b], why: "A と B、どちらが好き / いい ? Deux choix → どちら (oral : どっち). Trois ou plus → どれ." };
-    if (k === 1) return { jp: `${a[0]}の方(ほう)が${da("好(す)き", { pol })}`, alts: [`${a[0]}の方(ほう)が好(す)き${D}`, `${a[0]}の方(ほう)がいい${D}`], fr: `Je préfère ${a[1]}.`, pol, voc: [a], why: "Préférer X = X の方(ほう)が好き." };
-    return maybeCloze({ jp: `${b[0]}[より]${a[0]}の方(ほう)が${da("好(す)き", { pol })}`, alts: [`${a[0]}の方(ほう)が${b[0]}より${da("好(す)き", { pol })}`, `${b[0]}より${a[0]}の方(ほう)が好(す)き${D}`], fr: `Je préfère ${a[1]} ${at(b[1])}.`, pol, voc: [a, b] }, "より", "Y より X の方が好き : より marque le perdant, の方が le préféré.", .3);
+  "adj.nom"() {
+    const n = pickN(), a = pick(n.a.filter(a => !/いい|忙|遠|近/.test(a.jp))), pol = coin(), k = rnd(4), past = coin(.7), t = when(past), T = pick(TIME[t]), tt = T[0].includes("[") && "ni.heure", v = pick(n.v);
+    if (k === 0 && !["voir"].includes(v[2])) { const ou = v[3], P2 = v[2] === "aller" || v[2] === "loger" || v[2] === "habiter"; const p = P2 ? (v[2] === "aller" ? "[に/へ]" : "[に]") : "[を]", c = P2 ? (v[2] === "aller" ? "à " : "dans ") + adjN(a, n) : adjN(a, n); return Q(`${T[0]}${adjJ(a, n)}${p}{${verb(v[0], v[1], { past, pol })}|${v[0]}}`, `${T[1]}, ${fr({ inf: v[2], c }, "je", t).replace("à un ", "dans un ").replace("à une ", "dans une ")}.`, ["adj.nom", P2 ? (v[2] === "aller" ? "ni.aller" : "ni.etre") : "wo.objet", pol ? "verbe.poli" : "verbe.neutre", tt], pol); }
+    const buy = n.v.some(v => v[2] === "acheter"), sleep = /アパート|ホテル|旅館/.test(n.jp);
+    if (k === 1 && (buy || sleep)) { const b = pick(n.a.filter(b => !clash(a, b) && !/いい|忙|遠|近/.test(b.jp))); if (b) { const A1 = BEFORE[kanji(a.jp)], f = BEFORE[kanji(b.jp)] ? (A1 ? `${un(n)} ${w1(a, n)} et ${adjN(b, n, true)}` : `${adjN(b, n)} ${w1(a, n)}`) : A1 ? `${adjN(a, n)} ${w1(b, n)}` : `${adjN(a, n)} et ${w1(b, n)}`;
+      return buy ? Q(`${kute(a)}${adjJ(b, n)}[が]${adjI("ほしい", { pol })}`, `je veux ${f}.`, ["adj.nom", "adj.et", "tai.hoshii"], pol) : Q(`${kute(a)}${adjJ(b, n)}[を]{${teiru("探(さが)す", 1, { pol })}|探(さが)す}`, `je cherche ${f}.`, ["adj.nom", "adj.et", "te.iru", "wo.objet"], pol); } }
+    if (n.L) { const p = pick([["駅(えき)の近(ちか)く", "près de la gare"], ["この町(まち)", "dans cette ville"], ["家(いえ)の近(ちか)く", "près de chez moi"]].filter(p => n.jp !== "町(まち)" || !/町/.test(p[0]))), neg = coin(.3); return Q(`${p[0]}[に]${adjJ(a, n)}[が]{${verb("ある", 1, { neg, pol })}|ある}`, `il ${neg ? "n'y a pas de" : "y a"} ${neg ? adjN(a, n, true) : adjN(a, n)} ${p[1]}.`, ["adj.nom", "iruaru.ilya", "ni.etre"], pol); }
+    const w = pick(PEOPLE), neg = coin(.3); return Q(`それは${w[0]}[の]${da(adjJ(a, n), { neg, pol })}`, `ça (près de toi), ${neg ? "ce n'est pas" : "c'est"} ${def({ ...n, f: adjN(a, n, true) })} ${("de " + w[1]).replace("de le ", "du ")}.`, ["adj.nom", "no.de", "kosoado.distance", "desu.conj"], pol, { alts: [`それは${a.jp}${w[0]}の${n.jp}`] });
   },
-
-  mo() {
-    const o = forms(), k = rnd(5), why = "も remplace は ou が (jamais はも, がも). « Aussi », ou « non plus » avec un négatif.";
-    if (k === 0) { const n = pick([["学生(がくせい)", "étudiant"], ["フランス人(じん)", "français"], ["会社員(かいしゃいん)", "employé de bureau"], ["日本人(にほんじん)", "japonais"]]), w = coin() ? null : pick(PEOPLE.slice(0, 3)); return maybeCloze({ jp: `${w ? w[0] : "私(わたし)"}[も]${da(n[0], o)}`, fr: cap(w ? `${w[1]} ${o.neg ? "non plus " : "aussi "}${etre("", o).trim()} ${n[1]}.` : `moi ${o.neg ? "non plus" : "aussi"}, ${jeSuis(o)} ${n[1]}.`), pol: o.pol, voc: [n, ...(w ? [] : [["私(わたし)", "moi"]])] }, "も", why, .3); }
-    if (k === 1) { const a = pick(tag("gen")), w = coin() ? pick(PEOPLE) : null, x = o.neg ? "non plus" : "aussi", t = o.past ? "past" : "pres"; return maybeCloze({ jp: `${w ? w[0] : "私(わたし)"}[も]${obj(a)}${verb(a.v, a.g, o)}`, fr: cap(w ? fr(a, "il", t, o.neg, { name: `${w[1]} ${x}` }) : `moi ${x}, ${fr(a, "je", t, o.neg)}`) + ".", pol: o.pol, voc: vocOf(a) }, "も", why, .3); }
-    if (k === 2) { const n = pick([["猫(ねこ)", "les chats"], ["寿司(すし)", "les sushis"], ["野球(やきゅう)", "le base-ball"], ["海(うみ)", "la mer"], ["冬(ふゆ)", "l'hiver"], ["漫画(まんが)", "les mangas"], ["魚(さかな)", "le poisson"]]); o.past = o.neg = false; return maybeCloze({ jp: `${n[0]}[も]${da("好(す)き", o)}`, alts: [`${n[0]}も好(す)き${o.pol ? "です" : ""}`], fr: `J'aime aussi ${n[1]}.`, pol: o.pol, voc: [n] }, "も", why, .3); }
-    if (k === 3 && coin(.4)) return { jp: `どちらも${da("好(す)き", { neg: o.neg, pol: o.pol })}`, alts: [`どっちも${da("好(す)き", { neg: o.neg, pol: o.pol })}`, ...(o.neg ? [] : [`どちらも好(す)き${o.pol ? "です" : ""}`])], fr: o.neg ? "Je n'aime aucun des deux." : "J'aime les deux.", pol: o.pol, voc: [["どちら", "lequel (des deux)"]], why: "どちらも = les deux. Avec un négatif : aucun des deux." };
-    if (coin(.3)) { const v = pick([["来(く)る", 3, "venir", ""], ["帰(かえ)る", 1, "rentrer", ""], ["起(お)きる", 2, "se lever", ""]]), f = fr({ inf: v[2], c: "" }, "il", o.past ? "past" : "pres", true, { name: "personne" }).replace(" pas", ""); return { jp: `誰(だれ)も${verb(v[0], v[1], { ...o, neg: true })}`, fr: cap(f) + ".", pol: o.pol, voc: [["誰(だれ)", "qui"], [v[0], v[2]]], why: "誰も + négatif = personne. Le négatif est sur le verbe." }; }
-    const v = pick([["食(た)べる", 2, "manger"], ["飲(の)む", 1, "boire"], ["買(か)う", 1, "acheter"], ["する", 3, "faire"], ["読(よ)む", 1, "lire"], ["書(か)く", 1, "écrire"], ["見(み)る", 2, "voir"], ["作(つく)る", 1, "préparer"]]);
-    return { jp: `何(なに)も${verb(v[0], v[1], { ...o, neg: true })}`, fr: cap(fr({ inf: v[2], c: "" }, "je", o.past ? "past" : "pres", true).replace(" pas", " rien")) + ".", pol: o.pol, voc: [["何(なに)", "quoi"], [v[0], v[2]]], why: "何も + négatif = rien. も prend la place de を. Le négatif est sur le verbe." };
+  "adj.et"() {
+    const n = pickN(), a = pick(n.a), b = pick(n.a.filter(b => !clash(a, b))), o = { past: coin(.4), pol: coin() }; if (!b) return R["adj.et"]();
+    if (coin(.5)) { const r = rel(n, { past: true, who: coin(.3) ? pick(PEOPLE) : null }); return think(`${r.jp}は${kute(a)}、${adj(b, o)}`, `${r.jp}は${kute(a)}、${adj(b, { past: o.past })}`, `${etre(r.fr, o)} ${a[n.g]} et ${b[n.g]}`, ["adj.et", ...r.tags], o.pol); }
+    const D = pick([["この", "ici"], ["あの", "là-bas"]]); return think(`${D[0]}${n.jp}は${kute(a)}、${adj(b, o)}`, `${D[0]}${n.jp}は${kute(a)}、${adj(b, { past: o.past })}`, `${etre(`${cet(n)} (${D[1]})`, o)} ${a[n.g]} et ${b[n.g]}`, ["adj.et", "kosoado.distance"], o.pol);
   },
-
-  temoii() {
-    const pol = coin(), why = "Forme て + も + いい = « c'est bien même si je… » → permission.";
-    if (coin(.2)) { const [v, g, f] = pick(VERBS.filter(v => !/知|分|死|ある|住/.test(v[0]))); return drill(v, f, `« pouvoir, avoir le droit », ${pol ? "poli" : "neutre"}`, te(v, g) + "もいい" + (pol ? "です" : ""), why); }
-    const a = pick(["photo", "fen", "porte", "tele", "manga", "cafe", "the", "rentrer", "nager", "dormir", "jouer", "chant", "auto", "courir", "sport", "mus", "sushi", "gateau", "tennis", "amer"].map(x => A[x])), here = /photo|manga|cafe|the|nager|dormir|jouer|chant|courir|sport|mus|sushi|tennis/.test(a.id) && coin();
-    const b = (here ? "ここで" : "") + obj(a) + te(a.v, a.g) + "もいい", q = coin(.6);
-    return { jp: b + (pol ? "です" : "") + (q ? (pol ? "か？" : "？") : "よ"), alts: q ? [] : [b + (pol ? "です" : "")], fr: elide(`${q ? "Je peux" : pol ? "Vous pouvez" : "Tu peux"} ${inf(a)}`) + (here ? " ici" : "") + (q ? " ?" : "."), pol, voc: vocOf(a), why };
+  "naru.devenir"() {
+    const pol = coin(), k = rnd(7), past = coin(.75), nar = o => `{${verb("なる", 1, { pol, ...o })}|なる}`;
+    if (k === 0) { const m = pick([["春(はる)", "le printemps", "暖(あたた)かい", "doux"], ["夏(なつ)", "l'été", "暑(あつ)い", "chaud"], ["秋(あき)", "l'automne", "涼(すず)しい", "frais"], ["冬(ふゆ)", "l'hiver", "寒(さむ)い", "froid"]]), d = pick([["とても", "très "], ["少(すこ)し", "un peu "], ["", ""]]); return Q(`${m[0]}[に]なって、${d[0]}${m[2].slice(0, -1)}く${nar({ past: true })}`, `c'est ${m[1]} maintenant et il fait ${d[1]}${m[3]}. (c'est devenu…)`, ["naru.devenir", "te.suite"], pol); }
+    if (k === 1) { const h = pick([["暖(あたた)かい", "doux"], ["暑(あつ)い", "chaud"], ["涼(すず)しい", "frais"], ["寒(さむ)い", "froid"]]), [d, e] = pick([["昨日(きのう)", "hier"], ["先週(せんしゅう)", "la semaine dernière"], ["先月(せんげつ)", "le mois dernier"]]); return Q(`${d}[より]${h[0].slice(0, -1)}く${nar({ past: true })}`, `il fait maintenant plus ${h[1]} que${e === "hier" ? " hier" : " " + e}. (c'est devenu…)`, ["naru.devenir", "comparer.plus"], pol); }
+    if (k === 2) { const j = pick(JOBS.filter(j => j[1] !== "étudiant")), w = coin() ? pick(MEN) : null, y = pick([["去年(きょねん)", "l'an dernier"], ["今年(ことし)", "cette année"]]); return w ? Q(`${w[0]}は${y[0]}、${j[0]}[に]${nar({ past: true })}`, `${y[1]}, ${w[1]} est devenu ${j[1]}.`, ["naru.devenir", "waga.theme", pol ? "verbe.poli" : "verbe.neutre"], pol, { w, j }) : Q(`いつか日本(にほん)[で]${j[0]}[に]${adjI("なりたい", { pol })}`, `un jour, je veux devenir ${j[1]} au Japon.`, ["naru.devenir", "tai.tai", "de.lieu"], pol); }
+    if (k === 3) { const n = pickN(n => n.L), a = pick(n.a.filter(a => /きれい|便利|にぎやか|静か|有名|大きい|新しい|明るい|安い|高い|不便|安全/.test(kanji(a.jp)) || a.jp === "きれい")); if (!a) return R["naru.devenir"](); const neg = !past && coin(.2), e = n.g === "f" ? "e" : ""; return think(`この${n.jp}は前(まえ)[より]${ku(a)}${nar({ past, neg })}`, `この${n.jp}は前(まえ)より${ku(a)}${verb("なる", 1, { past, neg })}`, `${cet(n)} ${past ? "est devenu" + e : neg ? "ne va pas devenir" : "va devenir"} ${/安/.test(a.jp) ? `moins ${n.g === "f" ? "chère" : "cher"}` : "plus " + a[n.g]} qu'avant`, ["naru.devenir", "comparer.plus", "kosoado.distance"], pol); }
+    if (k === 4) { const s = pick([["日本語(にほんご)", "en japonais"], ["料理(りょうり)", "en cuisine"], ["テニス", "au tennis"], ["運転(うんてん)", "en conduite"]]), w = coin() ? pick(PEOPLE) : null; return w ? Q(`${w[0]}は${s[0]}[が]上手(じょうず)[に]${nar({ past: true })}`, `${w[1]} est devenu${w[2] ? "e bonne" : " bon"} ${s[1]}.`, ["naru.devenir", "waga.gout", "waga.theme"], pol) : Q(`もっと${s[0]}[が]上手(じょうず)[に]${adjI("なりたい", { pol })}から、毎日(まいにち)練習(れんしゅう)${pol ? "しています" : "している"}`, `je veux devenir meilleur ${s[1]}, alors je m'entraîne tous les jours.`, ["naru.devenir", "tai.tai", "to.raison", "te.iru"], pol); }
+    if (k === 5) { const [x, y] = pick([["薬(くすり)[を]飲(の)んで、早(はや)く元気(げんき)", "prenez votre médicament et remettez-vous vite"], ["ゆっくり休(やす)んで、早(はや)く元気(げんき)", "reposez-vous bien et remettez-vous vite"], ["たくさん練習(れんしゅう)して、もっと上手(じょうず)", "entraînez-vous beaucoup et devenez encore meilleur"], ["たくさん勉強(べんきょう)して、いい医者(いしゃ)", "étudiez beaucoup et devenez un bon médecin"], ["もう夜(よる)だから、静(しず)か", "il fait nuit maintenant, alors calmez-vous"]]); return Q(`${x}[に]なってください`, `${y}, s'il vous plaît.`, ["naru.devenir", "te.kudasai", x.includes("から") ? "to.raison" : "te.suite"], true); }
+    const h = 5 + rnd(6), a = pick([A.dehors, A.sortir, A.rentrer, A.coucher]); return Q(`${heure(h)}[に]なったから、${obj(a)}{${vol(a.v, a.g, pol)}|${a.v}}`, `il est ${h} h, alors ${nous(a)} !`, ["naru.devenir", "to.raison", "volitif.allons", pt(a)], pol);
   },
-
-  naide() {
-    const why = "Verbe au négatif neutre (ない) + で. + ください → « ne faites pas ».";
-    if (coin(.2)) { const [v, g, f] = pick(VERBS.filter(v => !/知|分|ある|いる/.test(v[0]))); return drill(v, f, "« ne faites pas… », poli", verb(v, g, { neg: true }) + "でください", why); }
-    if (coin(.35)) {
-      const [x, y] = pick([["petitdej", "afac"], ["petitdej", "sortir"], ["douche", "dormir"], ["devoirs", "dormir"], ["bain", "dormir"], ["dormir", "trav"], ["dormir", "afac"], ["devoirs", "jouer"], ["diner", "dormir"], ["sushi", "rentrer"], ["souv", "rentrer"]].map(l => l.map(i => A[i]))), o = { past: coin(.7), pol: coin() };
-      return { jp: obj(x) + verb(x.v, x.g, { neg: true }) + "で" + obj(y) + verb(y.v, y.g, o), fr: cap(elide(`${fr(y, "je", o.past ? "past" : "pres")} sans ${inf({ ...x, o: x.o && negObj(x.o) })}`)) + ".", pol: o.pol, voc: [...vocOf(x), ...vocOf(y)], why: "« Sans faire » = négatif neutre + で. Le dernier verbe porte le temps." };
-    }
-    const a = pick(["photo", "fen", "porte", "tele", "manga", "cafe", "nager", "dormir", "jouer", "chant", "courir", "mus", "amer", "train", "sortir", "gateau", "vet", "kanji", "bus", "auto"].map(x => A[x])), here = /photo|manga|cafe|nager|dormir|jouer|chant|courir|mus/.test(a.id) && coin();
-    return { jp: (here ? "ここで" : "") + obj(a) + verb(a.v, a.g, { neg: true }) + "でください", fr: elide(`Ne ${F[a.inf][3]} pas ${comp(a, true)}`) + (here ? " ici" : "") + ", s'il vous plaît.", pol: true, voc: vocOf(a), why };
+  "naru.rendre"() {
+    const pol = coin(), k = rnd(4), past = coin(.65), su = `{${verb("する", 3, { past, pol })}|する}`, t = when(past), T = TIME[t][0];
+    if (k === 0) { const x = pick([["もう少(すこ)し", "安(やす)い", "baissez encore un peu le prix"], ["ちょっと", "静(しず)か", "faites un peu moins de bruit"], ["髪(かみ)[を]", "短(みじか)い", "coupez-moi les cheveux court"], ["部屋(へや)[を]", "明(あか)るい", "mettez plus de lumière dans la pièce"], ["部屋(へや)[を]", "暖(あたた)かい", "réchauffez la pièce"], ["音(おと)[を]", "小(ちい)さい", "baissez le son"], ["字(じ)[を]もう少(すこ)し", "大(おお)きい", "écrivez un peu plus gros"], ["スープ[を]", "辛(から)い", "faites la soupe bien épicée"]]), a = { jp: x[1], k: /い$/.test(x[1]) ? "i" : "na" }; return Q(`すみません、${x[0]}${ku(a)}してください`, `excusez-moi, ${x[2]}, s'il vous plaît.`, ["naru.rendre", "te.kudasai", x[0].includes("[を]") && "wo.objet"], true); }
+    if (k === 1) { const w = pick(MEN), [f, g] = FOODS.slice().sort(() => Math.random() - .5); return Q(`私(わたし)[は]${f[0]}[に]{${verb("する", 3, { pol })}|する}が、${w[0]}[は]何(なに)[に]${pol ? "しますか" : "する"}？`, `moi, je prends ${f[1]}, et ${w[1]}, il prend quoi ?`, ["naru.rendre", "waga.oppose", "question.mots"], pol); }
+    if (k === 2) { const x = pick([["部屋(へや)", "la chambre", "きれい", "j'ai fait le ménage et la chambre est propre"], ["部屋(へや)", "la chambre", "暖(あたた)かい"], ["スープ", "la soupe", "辛(から)い"], ["部屋(へや)", "la pièce", "明(あか)るい"]]), a = { jp: x[2], k: x[2] === "きれい" ? "na" : "i" }, R2 = pick([["友達(ともだち)が来(く)る", past ? "un ami venait" : "un ami vient"], ["母(はは)が来(く)る", past ? "ma mère venait" : "ma mère vient"]]), fx = { "きれい": "propre", "暖(あたた)かい": "bien chaude", "辛(から)い": "bien épicée", "明(あか)るい": "plus lumineuse" }[x[2]]; return Q(`${R2[0]}から、${x[0]}[を]${ku(a)}${su}`, `comme ${R2[1]}, ${past ? "j'ai rendu" : "je vais rendre"} ${x[1]} ${fx}.`, ["naru.rendre", "to.raison", "wo.objet"], pol); }
+    const h = pick([["お腹(なか)[が]空(す)いた", "j'ai faim"], ["喉(のど)[が]渇(かわ)いた", "j'ai soif"]]), D = h[1] === "j'ai soif" ? pick(FOODS.filter(f => /茶|コーヒー|ビール/.test(f[0]))) : pick(FOODS.filter(f => !/茶|コーヒー|ビール/.test(f[0]))); return Q(`${h[0]}から、${D[0]}[に]${pol ? "します" : "する"}`, `${h[1]}, alors je vais prendre ${D[1]}.`, ["naru.rendre", "commander.faim", "to.raison"], pol);
   },
-
-  kotoga() {
-    const neg = coin(.4), pol = coin(), q = !neg && coin(.4), why = "Verbe au PASSÉ neutre + ことがある. « Jamais » → ことがない / ことがありません.";
-    const X = (n, p, v, g, i, o, c) => ({ n, p, v, g, inf: i, o, c, tags: [] });
-    const a = pick([X("日本(にほん)", "に", "行(い)く", 1, "aller", "", "au Japon"), A.akyo, A.atok, A.aosa, A.fuji, A.sushi, A.ramen, A.manga, A.gateau, A.film, A.tennis, A.auto, A.jap, A.lettre,
-      X("スキー", "を", "する", 3, "faire", "du ski", ""), X("着物(きもの)", "を", "着(き)る", 2, "porter", "un kimono", ""), X("日本(にほん)の映画(えいが)", "を", "見(み)る", 2, "voir", "un film japonais", ""), X("刺身(さしみ)", "を", "食(た)べる", 2, "manger", "des sashimis", ""), X("日本(にほん)", "で", "働(はたら)く", 1, "travailler", "", "au Japon"), X("海(うみ)", "で", "泳(およ)ぐ", 1, "nager", "", "à la mer")]);
-    const b = obj(a) + ta(a.v, a.g) + "こと", e = verb("ある", 1, { neg, pol }), s = q ? (pol ? "vous" : "tu") : "je";
-    let f = fr(a, s, "past", neg); f = neg ? f.replace(" pas", " jamais") : f.replace(/^(j'ai|je suis|tu as|tu es|vous avez|vous êtes)/, "$1 déjà");
-    return { jp: `${b}が${e}${q ? (pol ? "か？" : "？") : ""}`, alts: [`${b}は${e}${q && pol ? "か" : ""}`, `${b}${e}${q && pol ? "か" : ""}`], fr: cap(f) + (q ? " ?" : "."), pol, voc: vocOf(a), why };
+  "naru.adv"() {
+    let neg = coin(.25); const past = coin(.6), pol = coin(), t = when(past), w = coin(.4) ? pick(PEOPLE) : null, M = (v, g, i, n = "", p = "", c = "") => ({ n, p, v, g, inf: i, c, tags: [] });
+    const x = pick([["早(はや)い", A.lever, "tôt"], ["速(はや)い", A.courir, "vite"], ["静(しず)か", M("話(はな)す", 1, "parler"), "doucement"], ["きれい", A.kanaecr, "proprement"], ["遅(おそ)い", A.rentrer, "tard"], ["早(はや)い", A.arrboul, "tôt"], ["簡単(かんたん)", M("説明(せつめい)する", 3, "expliquer"), "simplement"], ["楽(たの)しい", A.jouer, "dans la bonne humeur"], ["いい", M("寝(ね)る", 2, "dormir"), "bien"], ["小(ちい)さい", M("切(き)る", 1, "couper", "野菜(やさい)", "を", "les légumes"), "en petits morceaux"], ["短(みじか)い", M("切(き)る", 1, "couper", "紙(かみ)", "を", "le papier"), "court"]]); if (x[1] === A.jouer) neg = false; const a = x[1], ad = ku({ jp: x[0], k: /静|きれい|簡単/.test(x[0]) ? "na" : "i" }), T = pick(TIME[t].slice(0, 2));
+    return Q(`${w ? w[0] + "は" : ""}${T[0]}、${obj(a)}${ad}${V(a, { past, neg, pol })}`, `${T[1]}, ${fr(a, w ? "il" : "je", t, neg, { name: w && w[1], fem: w && w[2] })} ${x[2]}.`.replace(/(dormir?) bien/, "bien $1"), ["naru.adv", pt(a), vt(a, pol), w && "waga.theme"], pol, { alts: [`${w ? w[0] + "は" : ""}${T[0]}${ad}${obj(a)}${verb(a.v, a.g, { past, neg, pol })}`] });
   },
-
-  motte() {
-    const o = forms(), go = coin(), live = coin(.45), d = go ? ["行(い)く", 1] : ["来(く)る", 3];
-    const n = live ? pick([["友達(ともだち)", "un ami"], ["弟(おとうと)", "mon petit frère"], ["妹(いもうと)", "ma petite sœur"], ["犬(いぬ)", "le chien"], ["子供(こども)", "les enfants"]]) : pick([["傘(かさ)", "un parapluie"], ["お弁当(べんとう)", "un bento"], ["お土産(みやげ)", "des souvenirs"], ["本(ほん)", "un livre"], ["カメラ", "un appareil photo"], ["飲(の)み物(もの)", "des boissons"], ["荷物(にもつ)", "les bagages"]]);
-    const i = live ? (go ? "emmener" : "amener") : go ? "emporter" : "apporter", v = (live ? "連(つ)れて" : "持(も)って"), voc = [n, live ? ["連(つ)れる", "prendre avec soi (être vivant)"] : ["持(も)つ", "porter (objet)"]];
-    const why = `${live ? "Être vivant → 連れて" : "Objet → 持って"} + ${go ? "いく (on s'éloigne)" : "くる (on vient ici)"}.`;
-    if (!go && coin(.3)) return { jp: `${n[0]}[を]${v}来(き)てください`, fr: `A${live ? "menez" : "pportez"} ${n[1]}, s'il vous plaît.`, pol: true, voc, why };
-    const p = go && coin(.6) ? pick([P.mer, P.fac, P.parc, P.kyo]) : null, t = coin(.5) ? (o.past ? "past" : "fut") : null, tm = t ? pick(TIME[t]) : null, w = go ? null : pick([["田中(たなか)さん", "Tanaka"], ["友達(ともだち)", "mon ami"], ["兄(あに)", "mon grand frère"]].filter(w => w[0] !== n[0]));
-    const e = `${n[0]}[を]${v}${verb(d[0], d[1], o)}`, T = tm ? tm[0] : "", L = p ? p[0] + "[に]" : "";
-    return { jp: (w ? w[0] + "は" : "") + T + L + e, alts: [(w ? w[0] + "が" : "") + T + L + e, T + (w ? w[0] + "が" : "") + L + e, T + (w ? w[0] + "は" : "") + L + e, ...(p ? [T + n[0] + "を" + L + v + verb(d[0], d[1], o)] : [])], fr: cap((tm ? tm[1] + ", " : "") + fr({ inf: i, o: n[1] }, w ? "il" : "je", o.past ? "past" : tm ? "fut" : "pres", o.neg, { name: w && w[1] })) + (p ? " " + p[1] : "") + ".", pol: o.pol, voc: [...voc, ...(p ? [[p[0], p[2]]] : []), ...(tm ? [tm] : [])], why };
+  /* ── Forme て ── */
+  "te.suite"() {
+    const r = pick(["lever douche petitdej sortir", "lever visage petitdej dents sortir", "rentrer bain diner tele coucher", "rentrer cuisine vaiss coucher", "voirami film sushi rentrer", "akyo photo souv rentrer", "livre devoirs coucher", "afac jap rentrer", "sortboul biere rentrer", "abank argent vet rentrer", "aosa ramen jouer", "menage lessive repos", "amer nager photo", "desc marche aboul"]).split(" ").map(x => A[x]);
+    const n = Math.min(r.length, 2 + rnd(2)), i = rnd(r.length - n + 1), l = r.slice(i, i + n), past = coin(.7), pol = coin(), t = when(past), T = pick(TIME[t].slice(0, 1).concat(past ? [["一昨日(おととい)", "avant-hier"]] : [["明後日(あさって)", "après-demain"]])), last = l.at(-1);
+    const parts = l.map((a, j) => fr(a, "je", t)), z = parts.pop();
+    return Q(T[0] + "、" + l.map((a, j) => obj(a) + (j < n - 1 ? `{${TE(a)}|${a.v}}、` : V(a, { past, pol }))).join(""), `${T[1]}, ${parts.join(", ")} et ${z}.`, ["te.suite", ...l.map(pt), vt(last, pol)], pol);
   },
-
-  omou() {
-    const pol = coin(), k = rnd(3), si = s => s.replace(/\bsi il\b/g, "s'il"), think = verb("思(おも)う", 1, { pol });
-    if (k === 0) {
-      const why = "Phrase au NEUTRE + と思う. Nom ou adj. な : garde だ (学生だと思う).", voc = [["思(おも)う", "penser"]], o = { past: coin(.3), neg: coin(.25) };
-      if (coin(.5)) { const n = pick(THINGS), a = pick(n.a); return { jp: `この${n.jp}は${adj(a, o)}[と]${think}`, fr: `Je pense que ${etre(cet(n), o)} ${a[n.g]}.`, pol, voc: [[n.jp, n.f], [a.jp, a.m], ...voc], why }; }
-      if (coin(.3)) { const w = pick(PEOPLE.slice(0, 1).concat([["あの人(ひと)", "cette personne là-bas"]])), n = pick([["学生(がくせい)", "étudiant"], ["先生(せんせい)", "professeur"], ["日本人(にほんじん)", "japonais"], ["医者(いしゃ)", "médecin"]]), fem = w[1] !== "Tanaka" ? { "étudiant": "étudiante", "japonais": "japonaise" }[n[1]] || n[1] : n[1]; return { jp: `${w[0]}は${da(n[0], o)}[と]${think}`, fr: `Je pense que ${etre(w[1], o)} ${fem}.`, pol, voc: [n, ...voc], why }; }
-      const w = pick(PEOPLE), a = pick([...tag("gen"), ...tag("come")]), tm = pick(TIME[o.past ? "past" : "fut"]), e = obj(a) + verb(a.v, a.g, o);
-      return { jp: `${w[0]}は${tm[0]}${e}[と]${think}`, alts: [`${tm[0]}${w[0]}は${e}と${think}`], fr: `Je pense que ${fr(a, "il", o.past ? "past" : "fut", o.neg, { name: w[1] })} ${tm[1]}.`, pol, voc: [...vocOf(a), tm, ...voc], why };
-    }
-    const m = pick([["雨(あめ)が降(ふ)る", "pleuvoir", "pluie / tomber"], ["雪(ゆき)が降(ふ)る", "neiger", "neige / tomber"], ["寒(さむ)い", "faire froid", "froid"], ["暑(あつ)い", "faire chaud", "chaud"], ["涼(すず)しい", "faire frais", "frais"], ["暖(あたた)かい", "faire doux", "doux"], ["晴(は)れ", "faire beau", "beau temps"]]);
-    const t = pick([...TIME.fut.slice(0, 2), ["今晩(こんばん)", "ce soir"]]), neg = m[2].includes("/") && coin(.2), c = neg ? m[0].replace("降(ふ)る", "降(ふ)らない") : m[0], f = neg ? `il ne va pas ${m[1]}` : `il va ${m[1]}`, voc = [[m[0], m[1]], t];
-    const why = "Phrase neutre + でしょう (poli) / だろう (neutre) = « sans doute ». だ disparaît : 晴れでしょう, jamais 晴れだでしょう. + か = « je me demande ».";
-    if (k === 1) return { jp: `${t[0]}は${c}${pol ? "でしょう" : "だろう"}`, alts: [`${t[0]}${c}${pol ? "でしょう" : "だろう"}`], fr: cap(`${t[1]}, ${f} sans doute.`), pol, voc, why };
-    if (coin(.3)) { const w = pick([["どちら", "lequel des deux"], ["誰(だれ)", "qui"]]), v = pick([["勝(か)つ", 1, "gagner"], ["来(く)る", 3, "venir"]]); return { jp: `${w[0]}が${v[0]}${pol ? "でしょうか" : "だろうか"}？`, alts: [`${w[0]}が${v[0]}${pol ? "でしょう" : "だろう"}`], fr: `Je me demande ${w[1]} va ${v[2]}.`, pol, voc: [w, [v[0], v[2]]], why }; }
-    return { jp: `${t[0]}は${c}${pol ? "でしょうか" : "だろうか"}？`, alts: [`${t[0]}${c}${pol ? "でしょうか" : "だろうか"}`, `${t[0]}は${c}だろう`].slice(0, pol ? 1 : 2), fr: si(`Je me demande si ${f} ${t[1]}.`), pol, voc, why };
+  "te.kudasai"() {
+    const k = rnd(3), S = "s'il vous plaît";
+    if (k === 0) { const x = pick([["次(つぎ)の駅(えき)", "à la prochaine gare", A.desc], ["新宿(しんじゅく)", "à Shinjuku", A.desc], ["次(つぎ)", "au prochain arrêt", A.descbus]]), y = pick([A.taxi, A.train]), b = x[2] === A.desc ? ["バス[に]乗(の)ってください", "prenez le bus"] : ["電車(でんしゃ)[に]乗(の)ってください", "prenez le train"]; return Q(`${x[0]}[で]${obj(x[2])}{${TE(x[2])}|${x[2].v}}、${b[0]}`, `descendez ${x[2].c} ${x[1]} et ${b[1]}, ${S}.`, ["te.kudasai", "te.suite", "wo.trajet", "ni.qui"], true); }
+    if (k === 1) { const a = pick([...tag("ask").filter(a => a.id !== "asseoir"), A.vaiss, A.billet]), r = { fen: ["暑(あつ)いです", "il fait chaud"], porte: ["寒(さむ)いです", "il fait froid"], clim: ["暑(あつ)いです", "il fait chaud"], lum: ["もう寝(ね)ます", "je me couche"], bag: ["重(おも)いです", "c'est lourd"], plan: ["道(みち)が分(わ)かりません", "je ne connais pas le chemin"] }[a.id]; if (r) return Q(`${r[0]}から、${obj(a)}{${TE(a)}|${a.v}}ください`, `${r[1]}, alors ${F[a.inf][3]} ${comp(a)}, ${S}.`, ["te.kudasai", "to.raison", pt(a)], true); return Q(`すみません、私(わたし)[と]一緒(いっしょ)に${obj(a)}{${TE(a)}|${a.v}}ください`, `excusez-moi, ${F[a.inf][3]} ${comp(a)} avec moi, ${S}.`, ["te.kudasai", "to.avec", pt(a)], true); }
+    const x = pick([["もう一度(いちど)ゆっくり", "言(い)う", 1, "redites-le lentement encore une fois", "naru.adv"], ["ここ[に]名前(なまえ)[を]カタカナ[で]", "書(か)く", 1, "écrivez votre nom ici en katakanas", "de.moyen"], ["日本語(にほんご)[で]ゆっくり", "話(はな)す", 1, "parlez lentement en japonais", "de.moyen"], ["駅(えき)の前(まえ)[で]10分(じゅっぷん)ぐらい", "待(ま)つ", 1, "attendez environ 10 minutes devant la gare", "duree.duree"], ["この漢字(かんじ)[の]読(よ)み方(かた)[を]", "教(おし)える", 2, "apprenez-moi la lecture de ce kanji", "no.de"], ["9時(くじ)[に]ここ[に/へ]", "来(く)る", 3, "venez ici à 9 h", "ni.heure"], ["京都(きょうと)[で]撮(と)った写真(しゃしん)[を]", "見(み)せる", 2, "montrez-moi les photos que vous avez prises à Kyoto", "relative.que"], ["この道(みち)[を]まっすぐ", "行(い)く", 1, "allez tout droit dans cette rue", "wo.trajet"], ["あの橋(はし)[を]", "渡(わた)る", 1, "traversez ce pont là-bas", "wo.trajet"], ["分(わ)からない言葉(ことば)[を]", "調(しら)べる", 2, "cherchez les mots que vous ne comprenez pas", "relative.que"], ["明日(あした)8時(はちじ)[まで]に", "電話(でんわ)する", 3, "appelez avant 8 h demain", "to.kara"]]);
+    return Q(`${x[0]}{${te(x[1], x[2])}|${x[1]}}ください`, `${x[3]}, ${S}.`, ["te.kudasai", x[4], x[0].includes("[を]") && x[4] !== "wo.trajet" && "wo.objet", /ここ|この|あの/.test(x[0]) && "kosoado.distance"], true);
   },
-
-  commander() {
-    const pol = coin(), k = rnd(5);
-    const I = [["水(みず)", "de l'eau"], ["コーヒー", "un café"], ["お茶(ちゃ)", "un thé"], ["ビール", "une bière"], ["サンドイッチ", "un sandwich"], ["ラーメン", "un ramen"], ["定食(ていしょく)", "un menu du jour"], ["お握(にぎ)り", "un onigiri"], ["アイスクリーム", "une glace"], ["牛乳(ぎゅうにゅう)", "du lait"], ["お箸(はし)", "des baguettes"], ["スプーン", "une cuillère"], ["パン", "du pain"], ["ワイン", "du vin"]];
-    if (k < 3) { const a = pick(I), b = coin(.45) ? pick(I.filter(x => x !== a)) : null, n = a[0] + (b ? "と" + b[0] : ""), K = "ください", O = "お願(ねが)いします", x = coin() ? [K, O] : [O, K];
-      return { jp: `${n}[を]${x[0]}`, alts: [`${n}を${x[1]}`, `${n}${O}`, ...(b ? [`${b[0]}と${a[0]}を${K}`, `${b[0]}と${a[0]}を${O}`] : [])], fr: cap(`${a[1]}${b ? ` et ${b[1]}` : ""}, s'il vous plaît.`), pol: true, voc: [a, ...(b ? [b] : [])], why: "Commander : nom を + ください ou お願いします, au choix." }; }
-    if (k === 3 && coin(.3)) return { jp: "大丈夫(だいじょうぶ)です", alts: ["いいえ、大丈夫(だいじょうぶ)です", "結構(けっこう)です", "いいえ、結構(けっこう)です"], fr: "Non merci, ça va. (refuser poliment)", pol: true, voc: [], why: "On refuse sans dire « non » : 大丈夫です ou 結構です." };
-    if (k === 3) { const v = coin() ? ["食(た)べる", 2, "manger"] : ["飲(の)む", 1, "boire"]; return { jp: `何(なに)か${verb(v[0], v[1], { neg: true, pol })}${pol ? "か" : ""}？`, fr: `Ça ${pol ? "vous dirait" : "te dit"} de ${v[2]} quelque chose ?`, reg: `${pol ? "poli" : "neutre"}, invitation`, voc: [["何(なに)か", "quelque chose"], [v[0], v[2]]], why: "Proposer = question au négatif. 何か = quelque chose (何も + négatif = rien)." }; }
-    const x = pick([["お腹(なか)", "空(す)", "faim", "ventre", "se vider"], ["喉(のど)", "渇(かわ)", "soif", "gorge", "s'assécher"]]), neg = coin(.35), e = neg ? "いて" + verb("いる", 2, { neg, pol }) : pol ? "きました" : "いた", v = [x[1] + "く", x[4]];
-    return maybeCloze({ jp: `${x[0]}[が]${x[1]}${e}`, alts: [`${x[0]}${x[1]}${e}`, `${x[0]}は${x[1]}${e}`, ...(neg ? [] : [`${x[0]}が${x[1]}${pol ? "いています" : "いている"}`])], fr: `Je ${neg ? "n'ai pas" : "ai"} ${x[2]}.`.replace("Je ai", "J'ai"), pol, voc: [[x[0], x[3]], v] }, "が", "On dit « le ventre s'est vidé », « la gorge s'est asséchée » : が + PASSÉ pour un état présent. Négatif : 〜いていない.", .3);
+  "te.iru"() {
+    const k = rnd(4), o = { past: coin(.35), neg: coin(.2), pol: coin() }, ti = (v, g, q = o) => `{${teiru(v, g, q)}|${v}}`;
+    if (k === 0) { const W = pick([["眼鏡(めがね)[を]", "かける", 2, "porte des lunettes"], ["赤(あか)い帽子(ぼうし)[を]", "かぶる", 1, "porte un chapeau rouge"], ["黒(くろ)いコート[を]", "着(き)る", 2, "porte un manteau noir"], ["白(しろ)い靴(くつ)[を]", "はく", 1, "porte des chaussures blanches"]]), w = pick(PEOPLE), v = pick([W]); return coin() ? Q(`${W[0]}${te(W[1], W[2])}いる人(ひと)は、${w[0]}${pol2(o.pol)}`, `la personne qui ${W[3]}, c'est ${w[1]}.`, ["te.iru", "relative.qui", "desu.conj", /い/.test(W[0]) && "adj.nom"], o.pol) : Q(`${w[0]}は今日(きょう)、${W[0]}${ti(W[1], W[2], { pol: o.pol })}`, `aujourd'hui, ${w[1]} ${W[3]}.`, ["te.iru", "waga.theme", "wo.objet", /い/.test(W[0]) && "adj.nom"], o.pol); }
+    if (k === 1) { const a = pick(tag("dur")), d = pick(LONG), w = coin() ? pick(PEOPLE) : null, p = a.id === "trav" ? P[pick(a.pl)] : null; return Q(`${w ? w[0] + "は" : ""}${p ? p[0] + "[で]" : ""}${obj(a)}${d[0]}${ti(a.v, a.g, { pol: o.pol })}`, `${fr(a, w ? "il" : "je", "pres", false, { name: w && w[1] })}${p ? " " + p[1] : ""} depuis ${d[1]}.`, ["te.iru", "duree.depuis", pt(a), p && "de.lieu", w && "waga.theme"], o.pol); }
+    if (k === 2) { const a = pick(tag("prog").filter(a => has(a, "que") || !a.gd)), w = coin() ? pick(PEOPLE) : null, v = pick([["まだ", "pas encore"]]), T = pick([["今日(きょう)は", "aujourd'hui"]]); if (a.o && F[a.inf]) return Q(`${w ? w[0] + "は" : ""}まだ${ctx(a, { min: 0, with: false, place: false }).J}{${teiru(a.v, a.g, { neg: true, pol: o.pol })}|${a.v}}`, `${fr(a, w ? "il" : "je", "past", true, { name: w && w[1] }).replace(" pas", " pas encore")}.`, ["te.iru", pt(a), w && "waga.theme"].concat(w ? [] : ["verbe.neutre"]), o.pol, { note: "« Pas encore fait » = まだ + ていない (jamais まだ + passé)." }); }
+    const a = pick(tag("prog")), w = coin() ? pick(PEOPLE) : null, c = ctx(a, { min: 1, who: w }), T = o.past ? pick([["昨日(きのう)の夜(よる)", "hier soir, "], ["8時(はちじ)ごろ", "vers 8 h, "]].filter(T => !has(a, "soir") || T[1] !== "x")) : ["今(いま)", "en ce moment, "], s = w ? w[1] : "je", b = w ? (o.neg ? (o.past ? "n'était pas" : "n'est pas") : o.past ? "était" : "est") : o.neg ? (o.past ? "n'étais pas" : "ne suis pas") : o.past ? "étais" : "suis";
+    return Q(`${w ? w[0] + "は" : ""}${T[0]}、${c.J}${ti(a.v, a.g)}`, `${T[1]}${s} ${b} en train de ${inf(a, w ? "il" : "je")}${c.F}.`, ["te.iru", ...c.tags, T[0].includes("ごろ") && "duree.moment", w && "waga.theme"], o.pol);
+  },
+  "te.moii"() {
+    const pol = coin(), q = coin(.65), a = pick(tag("may")), r = { fen: ["暑(あつ)い", "il fait chaud"], porte: ["寒(さむ)い", "il fait froid"], clim: ["暑(あつ)い", "il fait chaud"], lum: ["もう寝(ね)る", "je vais dormir"], rentrer: ["頭(あたま)が痛(いた)い", "j'ai mal à la tête"], repos: ["疲(つか)れた", "je suis fatigué"], cafe: ["喉(のど)が渇(かわ)いた", "j'ai soif"], the: ["喉(のど)が渇(かわ)いた", "j'ai soif"], gat2: ["お腹(なか)が空(す)いた", "j'ai faim"], dormir: ["疲(つか)れた", "je suis fatigué"] }[a.id], end = (pol ? "です" : "") + (q ? (pol ? "か？" : "？") : "よ"), v = `{${TE(a)}|${a.v}}もいい`;
+    if (r && q) return Q(`${r[0]}から、${obj(a)}${v}${end}`, `${r[1]}, je peux ${inf(a)} ?`, ["te.moii", "to.raison", "question.forme", pt(a)], pol);
+    const here = !/ここ|部屋/.test(a.n) && a.pl.length, w = !has(a, "solo") && !/ここ|部屋|窓|ドア|電気|エアコン/.test(a.n) && coin() ? pick([["友達(ともだち)[と]", "avec un ami", "to.avec"], ["一人(ひとり)[で]", "tout seul", "de.nb"]]) : null;
+    return Q(`${here ? "ここ[で]" : ""}${w ? w[0] : ""}${obj(a)}${v}${end}`, `${q ? "je peux" : pol ? "vous pouvez" : "tu peux"} ${inf(a, q ? "je" : pol ? "vous" : "tu")}${here ? " ici" : ""}${w ? " " + w[1] : ""}${q ? " ?" : "."}`, ["te.moii", here && "de.lieu", here && "kosoado.distance", w && w[2], pt(a), q && "question.forme"], pol, { alts: q ? [] : [`${here ? "ここで" : ""}${w ? w[0] : ""}${obj(a)}${TE(a)}もいい${pol ? "です" : ""}`] });
+  },
+  "naide.demande"() {
+    const a = pick(tag("ban")), r = { photo: ["ここはお寺(てら)です", "c'est un temple ici"], nager: ["この川(かわ)は危(あぶ)ないです", "cette rivière est dangereuse"], fen: ["寒(さむ)いです", "il fait froid"], porte: ["暑(あつ)いです", "il fait chaud"], lum: ["本(ほん)を読(よ)んでいます", "je suis en train de lire"], fumer: ["子供(こども)がいます", "il y a des enfants"], toucher: ["とても古(ふる)いです", "elles sont très anciennes"], entrer: ["今(いま)着替(きが)えています", "je suis en train de me changer"], asseoir: ["友達(ともだち)が来(き)ます", "un ami arrive"], garer: ["ここは駅(えき)の入(い)り口(ぐち)です", "c'est l'entrée de la gare ici"], rue: ["車(くるま)が多(おお)いです", "il y a beaucoup de voitures"] }[a.id];
+    const nv = `{${verb(a.v, a.g, { neg: true })}|${a.v}}で`, f = `ne ${(F[a.inf][3] === undefined ? "" : (a.inf.startsWith("se ") ? "vous " : "") + F[a.inf][3])} pas ${a.o ? comp(a, !/^(la|le|les) /.test(a.o)) : a.c}`.trim();
+    return Q(`${r[0]}から、${obj(a)}${nv}ください`, `${r[1]}, alors ${f}, s'il vous plaît.`, ["naide.demande", "to.raison", pt(a)], true, { alts: [`${r[0].replace(/です$/, "")}から、${obj(a)}${verb(a.v, a.g, { neg: true })}でください`] });
+  },
+  "naide.sans"() {
+    const [x, y] = pick(["petitdej afac", "petitdej sortir", "douche coucher", "devoirs coucher", "bain coucher", "dormir trav", "dormir afac", "devoirs jouer", "diner coucher", "sushi rentrer", "souv rentrer", "dents coucher", "visage sortir", "menage dehors", "lum sortir", "porte sortir", "petitdej aboul", "repos trav", "exer coucher", "jap exam"].map(l => l.split(" ").map(i => A[i]))), past = coin(.75), pol = coin(), T = TIME[when(past)][0], w = coin(.35) ? pick(PEOPLE) : null, t = when(past);
+    return Q(`${w ? w[0] + "は" : ""}${T[0]}、${obj(x)}{${verb(x.v, x.g, { neg: true })}|${x.v}}で${obj(y)}${V(y, { past, pol })}`, `${T[1]}, ${fr(y, w ? "il" : "je", t, false, { name: w && w[1], fem: w && w[2] })} sans ${its(inf({ ...x, o: x.o && negObj(x.o) }, w ? "il" : "je").replace(/ mes? /, " "), w)}.`.replace("laver visage", w ? "se laver le visage" : "me laver le visage").replace("brosser dents", w ? "se brosser les dents" : "me brosser les dents"), ["naide.sans", pt(x), pt(y), vt(y, pol), w && "waga.theme"], pol);
+  },
+  "motte.objet": () => motte(false), "motte.vivant": () => motte(true),
+  /* ── Tournures ── */
+  "tai.tai"() {
+    const o = { past: coin(.35), neg: coin(.3), pol: coin() }, a = pick(tag("inv", "like").filter(a => !has(a, "x"))), k = rnd(5), veux = o.neg ? (o.past ? "je ne voulais pas" : "je ne veux pas") : o.past ? "je voulais" : "je veux", c = ctx(a, { time: o.past ? "past" : "fut", min: 1 }), t = rad(a) + "たい", ga = s => [s, s.replace("[を]", "[が]")];
+    if (k === 0) { const q = pick([["何(なに)[が]", "食(た)べる", 2, "qu'est-ce que X manger", "tai.tai"], ["何(なに)[が]", "飲(の)む", 1, "qu'est-ce que X boire"], ["どこ[に/へ]", "行(い)く", 1, "où est-ce que X aller"], ["誰(だれ)[に]", "会(あ)う", 1, "qui est-ce que X voir"], ["日本(にほん)[で]何(なに)[を]", "する", 3, "qu'est-ce que X faire au Japon"], ["どんな仕事(しごと)[を]", "する", 3, "quel genre de travail X faire"], ["どんな所(ところ)[に]", "住(す)む", 1, "dans quel genre d'endroit X habiter"]]), T = pick([["", ""], ["今度(こんど)の休(やす)みに", " aux prochaines vacances"]].slice(0, /所|仕事|日本/.test(q[0]) ? 1 : 2)), inv = /仕事|所/.test(q[0]); return Q(`${T[0]}${q[0]}${base(q[1], q[2], "i")}たい${o.pol ? "ですか" : ""}？`, `${q[3].replace("X", inv ? (o.pol ? "voulez-vous" : "veux-tu") : o.pol ? "vous voulez" : "tu veux")}${T[1]} ?`, ["tai.tai", "question.mots"], o.pol, { alts: [`${T[0]}${q[0].replace("[が]", "を")}${base(q[1], q[2], "i")}たい${o.pol ? "ですか" : ""}`] }); }
+    if (k === 1) { const w = pick(PEOPLE); return Q(`${w[0]}は${c.tm.replace(/^(昨日|先|一昨日)/, "$1")}${c.J}{${t}|${a.v}}[と]言(い)って${o.pol ? "いました" : "いた"}`, `${w[1]} a dit qu'${w[2] ? "elle" : "il"} voulait ${its(inf(a, "il") + c.F, w)}${c.T ? " " + c.T[1] : ""}.`, ["tai.tai", "citer.iu", ...c.tags], o.pol, { note: "L'envie de quelqu'un d'autre : on la rapporte (と言っていた)." }); }
+    if (k === 2) { const n = pick(["今(いま)", "いつか", "来年(らいねん)"].map((j, i) => [j, ["maintenant", "un jour", "l'an prochain"][i]])); return Q(`${n[0]}、${c.J}${t}[と]思(おも)って${o.pol ? "います" : "いる"}`, `${n[1]}, j'aimerais ${inf(a)}${c.F}. (je pense que je voudrais…)`, ["tai.tai", "citer.omou", "te.iru", ...c.tags.filter(t => t !== "ni.heure")], o.pol); }
+    const [x, y] = ga(c.J); return Q(`${c.tm}${x}${adjI(t, o)}`, `${c.tf}${veux} ${inf(a)}${c.F}.`, ["tai.tai", ...c.tags], o.pol, { alts: [`${c.tm}${y}${adjI(t, o)}`, `${c.tm}${x.replace("[を]", "は")}${adjI(t, o)}`] });
+  },
+  "tai.nom"() {
+    const pol = coin(), k = rnd(3), [v, g, i, n, f] = pick([["食(た)べる", 2, "manger", "物(もの)", "chose"], ["行(い)く", 1, "aller", "所(ところ)", "endroit"], ["買(か)う", 1, "acheter", "物(もの)", "chose"], ["見(み)る", 2, "voir", "映画(えいが)", "film"], ["読(よ)む", 1, "lire", "本(ほん)", "livre"], ["会(あ)う", 1, "voir", "人(ひと)", "personne"], ["する", 3, "faire", "こと", "chose"], ["習(なら)う", 1, "apprendre", "こと", "chose"]]), N = `{${base(v, g, "i")}たい|${v}}${n}`, ou = f === "endroit" ? "où" : "que";
+    if (k === 0) { const p = pick([["日本(にほん)", "au Japon"], ["この町(まち)", "dans cette ville"], ["東京(とうきょう)", "à Tokyo"]]), neg = coin(.25), e = verb(f === "personne" ? "いる" : "ある", f === "personne" ? 2 : 1, { pol, neg }); return Q(`${p[0]}[に]${N}[が]${neg ? "" : "たくさん"}${e}`, `il ${neg ? "n'y a pas de" : "y a beaucoup de"} ${f}s ${ou} je veux ${i} ${p[1]}.`, ["tai.nom", "iruaru.ilya", "ni.etre", /この/.test(p[0]) && "kosoado.distance"], pol); }
+    if (k === 1 && !/ho|per/.test(f)) { const T = pick(["前(まえ)から", "子供(こども)の時(とき)から"].map((j, i) => [j, ["depuis longtemps", "depuis l'enfance"][i]])); return Q(`ここは${T[0]}ずっと${N}${pol2(pol)}`.replace(/^ここは/, f === "endroit" ? "ここは" : "これは"), `${f === "endroit" ? "ici, c'est l'endroit" : `ça, c'est ${f === "film" ? "le film" : "le livre"}`} ${ou} je veux ${i} ${T[1]}.`, ["tai.nom", "kosoado.distance", "desu.conj", "to.kara"], pol); }
+    return Q(`今(いま)一番(いちばん){${base(v, g, "i")}たい|${v}}${n}は何(なん)${pol ? "ですか" : ""}？`.replace(/人\(ひと\)は何\(なん\)/, "人(ひと)は誰(だれ)").replace(/所\(ところ\)は何\(なん\)/, "所(ところ)はどこ"), f === "endroit" ? `quel est l'endroit où ${pol ? "vous voulez" : "tu veux"} le plus aller maintenant ?` : f === "personne" ? `qui est la personne que ${pol ? "vous voulez" : "tu veux"} le plus voir maintenant ?` : `qu${f === "chose" ? "elle est la chose" : f === "film" ? "el est le film" : "el est le livre"} que ${pol ? "vous voulez" : "tu veux"} le plus ${i} maintenant ?`, ["tai.nom", "comparer.ichiban", "question.mots"], pol);
+  },
+  "tai.hoshii"() {
+    const o = { past: coin(.3), neg: coin(.25), pol: coin() }, veux = o.neg ? (o.past ? "je ne voulais pas" : "je ne veux pas") : o.past ? "je voulais" : "je veux", n = pickN(n => /車|かばん|時計|パソコン|自転車|辞書|傘|帽子|アパート/.test(n.jp)), a = pick(n.a.filter(a => !/古|遠|近|暗|狭|高/.test(a.jp))), k = rnd(3);
+    if (k === 0) return Q(`お金(かね)[が]ないから、${adjJ(a, n)}[は]${adjI("ほしい", { neg: true, pol: o.pol })}`.replace("ないから、", "ないが、").replace(/\[は\].*$/, `[が]${adjI("ほしい", { pol: o.pol })}`), `je n'ai pas d'argent, mais je veux ${adjN(a, n)}.`, ["tai.hoshii", "adj.nom", "iruaru.avoir"], o.pol);
+    if (k === 1) { const x = pick([["時間(じかん)", "de temps"], ["お金(かね)", "d'argent"], ["休(やす)み", "de vacances"], ["友達(ともだち)", "d'amis"]]), r = pick([["日本語(にほんご)[を]勉強(べんきょう)したい", "je veux étudier le japonais"], ["日本(にほん)[を]旅行(りょこう)したい", "je veux voyager au Japon"], ["もっと遊(あそ)びたい", "je veux m'amuser davantage"]]); return Q(`${r[0]}から、もっと${x[0]}[が]${adjI("ほしい", { pol: o.pol })}`, `${r[1]}, alors je veux plus ${x[1]}.`, ["tai.hoshii", "to.raison", "tai.tai"], o.pol); }
+    const T = o.past ? pick([["去年(きょねん)", "l'an dernier, "], ["子供(こども)の時(とき)", "enfant, "]]) : pick([["今(いま)", "en ce moment, "], ["誕生日(たんじょうび)[に]", "pour mon anniversaire, "]]);
+    return Q(`${T[0]}、${adjJ(a, n)}[が]${adjI("ほしい", o)}`.replace("]、", "]"), `${T[1]}${veux} ${o.neg ? negObj(adjN(a, n)) : adjN(a, n)}.`, ["tai.hoshii", "adj.nom", T[0].includes("[") && "ni.heure"], o.pol);
+  },
+  "volitif.allons"() {
+    const pol = coin(), a = pick(tag("inv").filter(a => !has(a, "solo"))), c = ctx(a, { time: coin(.7) ? "fut" : null, with: false, min: 1 }), to = coin(.5), k = rnd(3), v = `{${vol(a.v, a.g, pol)}|${a.v}}`;
+    if (k === 0) { const b = pick([A.voirami, A.dehors, A.amer, A.acine].filter(b => b !== a && b.v !== a.v)), s = pick([["仕事(しごと)が終(お)わって", "le travail fini"], ["早(はや)く起(お)きて", "levons-nous tôt et"], ["お弁当(べんとう)[を]作(つく)って", "préparons un bento et"]]); return Q(`${c.tm ? c.tm + "、" : ""}${s[0]}、${c.J}${v}`.replace("]、", "]"), `${c.tf}${s[1]}${s[1].endsWith("fini") ? "," : ""} ${nous(a)}${c.F} !`, ["volitif.allons", "te.suite", ...c.tags, s[0].startsWith("早") && "naru.adv", s[0].startsWith("お弁") && "wo.objet"], pol); }
+    return Q(`${c.tm}${to ? "一緒(いっしょ)に" : ""}${c.J}${v}`, `${c.tf}${nous(a)}${c.F}${to ? " ensemble" : ""} !`, ["volitif.allons", ...c.tags], pol, { note: whyVol(a, pol) });
+  },
+  "volitif.inviter"() {
+    const pol = coin(), a = pick(tag("inv").filter(a => !has(a, "solo"))), c = ctx(a, { time: "fut", with: false, min: 1 }), to = coin(.6), go = has(a, "go") && coin(.4), W = pol ? "vous" : "tu", v = go ? `${rad(a)}[に]${verb("行(い)く", 1, { neg: true, pol })}` : `{${verb(a.v, a.g, { neg: true, pol })}|${a.v}}`, what = go ? "aller " + inf(a, W) : inf(a, W);
+    return Q(`${c.tm}${to ? "一緒(いっしょ)に" : ""}${c.J}${v}${pol ? "か？" : "？"}`.replace("[で]" + obj(a) + rad(a), "[に/へ]" + obj(a) + rad(a)), `${c.tf}ça ${pol ? "vous dirait" : "te dirait"} de ${what}${c.F}${to ? " ensemble" : ""} ?`, ["volitif.inviter", ...c.tags.map(t => go && t === "de.lieu" ? "ni.aller" : t), go && "niiku.but"], pol, { reg: `${pol ? "poli" : "neutre"}, invitation` });
+  },
+  "volitif.offre"() {
+    const pol = coin(), a = pick(tag("offer")), r = { fen: ["暑(あつ)い", "il fait chaud"], porte: ["寒(さむ)い", "il fait froid"], clim: ["暑(あつ)い", "il fait chaud"], lum: ["もう遅(おそ)い", "il est tard"], bag: ["重(おも)い", "c'est lourd"], plan: ["駅(えき)は遠(とお)い", "la gare est loin"], diner: ["お腹(なか)が空(す)いた", "on a faim"], sens: ["難(むずか)しい", "c'est difficile"], resa: ["旅行(りょこう)に行(い)く", "on part en voyage"] }[a.id] || pick([["忙(いそが)しい", "tu es occupé"], ["時間(じかん)がある", "j'ai du temps"]]), v = `{${vol(a.v, a.g, pol)}|${a.v}}か？`;
+    if (pol && r[1] === "tu es occupé") r[1] = "vous êtes occupé";
+    return Q(`${r[0]}から、私(わたし)[が]${obj(a)}${v}`, `${r[1]}, alors ${fr(a, "je", "pres")} ? (je propose de le faire)`, ["volitif.offre", "to.raison", "waga.sujet", pt(a)], pol, { note: whyVol(a, pol) });
+  },
+  "niiku.but"() {
+    const o = { past: coin(.6), neg: coin(.2), pol: coin() }, t = when(o.past), T = pick(TIME[t]), d = pick([["行(い)く", 1, "aller"], ["行(い)く", 1, "aller"], ["帰(かえ)る", 1, "rentrer"], ["来(く)る", 3, "venir"]]), G = `{${verb(d[0], d[1], o)}|${d[0]}}`, tt = T[0].includes("[") && "ni.heure";
+    if (d[2] === "aller" && coin(.3)) { const s = pick([["買(か)い物(もの)", "faire du shopping", [["新宿(しんじゅく)", "à Shinjuku"], ["デパート", "au grand magasin"]]], ["旅行(りょこう)", "en voyage", [["京都(きょうと)", "à Kyoto"], ["北海道(ほっかいどう)", "à Hokkaido"]]], ["散歩(さんぽ)", "faire une promenade", [["海(うみ)", "à la mer"], ["公園(こうえん)", "au parc"]]], ["花見(はなみ)", "voir les cerisiers en fleurs", [["公園(こうえん)", "au parc"]]], ["食事(しょくじ)", "manger", [["新(あたら)しいレストラン", "au nouveau restaurant"]]]]), p = pick(s[2]), W = pick(WITH.slice(0, 4)); return Q(`${T[0]}${W[0]}${p[0]}[に/へ]${s[0]}[に]${G}`, `${T[1]}, ${fr({ inf: "aller", c: "" }, "je", t, o.neg)} ${s[1]} ${p[1]} ${W[1]}.`, ["niiku.but", W[2], "ni.aller", tt], o.pol); }
+    if (d[2] === "rentrer") { const w = coin() ? pick(KIN) : null, x = pick([["昼(ひる)ご飯(はん)[を]食(た)べ", "déjeuner"], ["荷物(にもつ)[を]取(と)り", "prendre " + (w ? "ses" : "mes") + " affaires"], ["傘(かさ)[を]取(と)り", "prendre un parapluie"]]), T2 = pick(TIME[t].filter(t => /昨日\(|明日|一昨/.test(t[0]) && !/夜/.test(t[0]))); return Q(`${w ? w[0] + "は" : ""}${T2[0]}、${x[0]}[に]家(いえ)[に/へ]${G}`, `${T2[1]}, ${fr(A.rentrer, w ? "il" : "je", t, o.neg, { name: w && w[1], fem: w && w[2] })} pour ${x[1]}.`, ["niiku.but", "ni.aller", "wo.objet", o.pol ? "verbe.poli" : "verbe.neutre", w && "waga.theme"], o.pol); }
+    const a = pick(tag("go")), w = d[2] === "venir" ? pick(MEN) : null, ok = ["kyo", "tok", "osa", "mer", "grand", "parc", "resto", "cine", "bib", "cafe"], pl = d[2] === "aller" && a.pl.some(p => ok.includes(p)) ? P[pick(a.pl.filter(p => ok.includes(p)))] : null, W = !pl && !w && !has(a, "solo") ? pick(WITH.slice(0, 4)) : null, L = d[2] === "venir" ? ["家(いえ)", "chez moi"] : pl, home = d[2] === "venir" && !/jouer|jeux|drama|film|the|cafe|biere|match|sushi|ramen/.test(a.id); if (home) return R["niiku.but"]();
+    return Q(`${w ? w[0] + "は" : ""}${T[0]}${W ? W[0] : ""}${L ? L[0] + "[に/へ]" : ""}${obj(a)}{${rad(a)}|${a.v}}[に]${G}`, `${T[1]}, ${fr({ inf: d[2], c: "" }, w ? "il" : "je", t, o.neg, { name: w && w[1] })} ${inf(a, w ? "il" : "je")}${L ? " " + L[1] : ""}${W ? " " + W[1] : ""}.`, ["niiku.but", W && W[2], L && "ni.aller", pt(a), tt, d[1] === 3 && "verbe.irr", w && "waga.theme"], o.pol, { alts: L ? [`${w ? w[0] + "は" : ""}${T[0]}${L[0]}で${obj(a)}${rad(a)}に${verb(d[0], d[1], o)}`] : [] });
+  },
+  "commander.demander"() {
+    const k = rnd(4), [f, g] = FOODS.slice().sort(() => Math.random() - .5), n = 1 + rnd(4), m = 1 + rnd(3), end = pick(["ください", "お願(ねが)いします"]);
+    if (k === 0) return Q(`すみません、${f[0]}[を]${TSU[n]}と、${g[0]}[を]${TSU[m]}${end}`, `excusez-moi, ${pluriel(f, n)} et ${pluriel(g, m)}, s'il vous plaît.`, ["commander.demander", "nombre.choses", "to.et"], true, { alts: ["ください", "お願(ねが)いします"].map(e => `すみません、${f[0]}を${TSU[n]}と${g[0]}を${TSU[m]}${e}`) });
+    if (k === 1) { const D = pick([["この", "ici"], ["その", "près de vous"], ["あの", "là-bas"]]), a = pick([["赤(あか)い", "rouge"], ["黒(くろ)い", "noir"], ["小(ちい)さい", "petit"], ["安(やす)い", "bon marché"]]), t = pick([["かばん", "sac"], ["傘(かさ)", "parapluie"], ["ケーキ", "gâteau"]].filter(t => t[1] !== "gâteau" || a[1] === "petit")); return Q(`${D[0]}${a[0]}${t[0]}[を]${end}`, `${a[1] === "petit" ? `ce petit ${t[1]}` : `ce ${t[1]} ${a[1]}`} (${D[1]}), s'il vous plaît.`, ["commander.demander", "kosoado.distance", "adj.nom"], true, { alts: ["ください", "お願(ねが)いします"].map(e => `${D[0]}${a[0]}${t[0]}を${e}`) }); }
+    if (k === 2) { const h = pick([["お腹(なか)[が]いっぱいです", "j'ai le ventre plein"], ["時間(じかん)[が]ありません", "je n'ai pas le temps"], ["もうたくさん食(た)べました", "j'ai déjà beaucoup mangé"], ["甘(あま)い物(もの)[が]好(す)きじゃないです", "je n'aime pas les choses sucrées"]]), x = pick([["デザート", "le dessert"], ["ケーキ", "le gâteau"]]); return Q(`${h[0]}から、${x[0]}は大丈夫(だいじょうぶ)です`, `${h[1]}, alors ${x[1]}, non merci.`, ["commander.demander", "to.raison", h[0].includes("好") ? "waga.gout" : h[0].includes("あり") ? "iruaru.avoir" : "waga.theme"], true); }
+    const a = pick([["辛(から)い", "épicé", "épicée"], ["温(あたた)かい", "chaud", "chaude"], ["冷(つめ)たい", "frais", "fraîche"]]), x = pick([["スープ", "soupe", 2], ["飲(の)み物(もの)", "boisson", 2], ["お茶(ちゃ)", "thé", 1]].filter(x => a[1] !== "épicé" || x[1] === "soupe")); return Q(`${a[0]}${x[0]}[を]${TSU[n]}${end}`, `${n === 1 ? "un" + (x[2] === 2 ? "e" : "") : NF[n]} ${x[1]}${n > 1 ? "s" : ""} ${a[x[2]]}${n > 1 && !a[x[2]].endsWith("s") ? "s" : ""}, s'il vous plaît.`, ["commander.demander", "adj.nom", "nombre.choses"], true, { alts: ["ください", "お願(ねが)いします"].map(e => `${a[0]}${x[0]}を${TSU[n]}${e}`) });
+  },
+  "commander.faim"() {
+    const pol = coin(), h = coin(), H = h ? ["お腹(なか)[が]", "空(す)く", "j'ai faim", "on a faim"] : ["喉(のど)[が]", "渇(かわ)く", "j'ai soif", "on a soif"], a = pick(h ? [A.sushi, A.ramen, A.gat2] : [A.cafe, A.the, A.biere]), k = rnd(4), s = `${H[0]}${ta(H[1], 1)}`;
+    if (k === 0) return Q(`${s}から、${coin() ? "一緒(いっしょ)に" : ""}${obj(a)}${rad(a)}[に]${verb("行(い)く", 1, { neg: true, pol })}${pol ? "か" : ""}？`, `${H[3]}, alors ça ${pol ? "vous dirait" : "te dirait"} d'aller ${inf(a)} ?`, ["commander.faim", "to.raison", "volitif.inviter", "niiku.but"], pol, { alts: [`${s}から${obj(a)}${rad(a)}に${verb("行(い)く", 1, { neg: true, pol })}${pol ? "か" : ""}`, `${s}から一緒(いっしょ)に${obj(a)}${rad(a)}に${verb("行(い)く", 1, { neg: true, pol })}${pol ? "か" : ""}`] });
+    if (k === 1) return Q(`${s}から、${obj(a)}${adjI(rad(a) + "たい", { pol })}`, `${H[2]}, alors je veux ${inf(a)}.`, ["commander.faim", "to.raison", "tai.tai", pt(a)], pol, { alts: [`${s}から${a.n}が${adjI(rad(a) + "たい", { pol })}`] });
+    if (k === 2) { const x = pick(h ? [["たくさん走(はし)って", "j'ai beaucoup couru et"], ["朝(あさ)ご飯(はん)[を]食(た)べないで来(き)て", "je suis venu sans petit-déjeuner et"]] : [["たくさん話(はな)して", "j'ai beaucoup parlé et"], ["外(そと)[で]運動(うんどう)して", "j'ai fait de l'exercice dehors et"], ["辛(から)い物(もの)[を]食(た)べて", "j'ai mangé épicé et"]]); return Q(`${x[0]}、${H[0]}{${verb(H[1], 1, { past: true, pol })}|${H[1]}}`, `${x[1]} ${H[2]}.`, ["commander.faim", "te.suite", x[0].includes("[を]") && "wo.objet"], pol); }
+    return Q(`${H[0]}${verb(H[1], 1, { past: true, pol })}。何(なに)か${h ? "食(た)べ" : "飲(の)み"}${pol ? "ませんか" : h ? "ない" : "ない"}？`.replace("飲(の)みない", "飲(の)まない"), `${H[2]}. ${pol ? "On ne " : "On "}${pol ? (h ? "mangerait" : "boirait") + " pas" : h ? "mange" : "boit"} quelque chose ?`, ["commander.faim", "volitif.inviter"], pol);
+  },
+  "citer.omou"() {
+    const pol = coin(), o = { past: coin(.4), neg: coin(.3) }, th = `{${verb("思(おも)う", 1, { pol })}|思(おも)う}`, k = rnd(4), w = pick(PEOPLE);
+    if (k === 0) { const n = pickN(), a = pick(n.a), r = rel(n, { past: true, who: coin(.3) ? pick(PEOPLE) : null }); return Q(`${r.jp}は${adj(a, o)}[と]${th}`, `je pense que ${etre(r.fr, o)} ${a[n.g]}.`, ["citer.omou", "adj.conj", ...r.tags], pol); }
+    if (k === 1) { const m = pick(MEN), j = pick(JOBS); return Q(`あそこ[に]いる人(ひと)は${da(j[0], { neg: o.neg })}[と]${th}`, `je pense que la personne qui est là-bas ${o.neg ? "n'est pas" : "est"} ${({ "étudiant": "étudiante", "infirmier": "infirmière", "chanteur": "chanteuse", "vendeur": "vendeuse", "policier": "policière", "employé de bureau": "employée de bureau" })[j[1]] || j[1]}.`, ["citer.omou", "relative.qui", "desu.conj", "kosoado.distance"], pol); }
+    const a = pick([...common, ...tag("come")]), c = cl(a, { ...o, who: w, time: when(o.past), min: 1 });
+    return Q(`${c.jp}[と]${th}`, `je pense que ${fr(a, "il", when(o.past), o.neg, { name: w[1], fem: w[2] })}${c.fr.slice(c.fr.indexOf(", ") + 2 + fr(a, "il", when(o.past), o.neg, { name: w[1], fem: w[2] }).length)} ${c.fr.slice(0, c.fr.indexOf(", "))}.`, ["citer.omou", ...c.tags.map(t => t === "verbe.poli" ? "verbe.neutre" : t)], pol, { alts: c.alts.map(x => `${x}[と]${verb("思(おも)う", 1, { pol })}`) });
+  },
+  "citer.iu"() {
+    const pol = coin(), w = pick(PEOPLE), il = w[2] ? "elle" : "il", said = coin() ? `{${verb("言(い)う", 1, { past: true, pol })}|言(い)う}` : `言(い)って${pol ? "いました" : "いた"}`, k = rnd(4), alt = s => [verb("言(い)う", 1, { past: true, pol }), `言(い)って${pol ? "いました" : "いた"}`].map(v => s + "と" + v);
+    if (k === 0) { const x = pick([["この花(はな)", "cette fleur"], ["この食(た)べ物(もの)", "cette nourriture"], ["あの動物(どうぶつ)", "cet animal là-bas"], ["この料理(りょうり)", "ce plat"], ["それ", "ça (près de toi)"]]); return Q(`${x[0]}は日本語(にほんご)[で]何(なん)[と]${pol ? "言(い)いますか" : "言(い)う"}？`, `comment dit-on ${x[1]} en japonais ?`, ["citer.iu", "question.mots", "de.moyen", "kosoado.distance"], pol); }
+    if (k === 1) { const n = pickN(), a = pick(n.a), r = rel(n, { past: true }), neg = coin(.3), b = `${w[0]}は、${r.jp}は${adj(a, { neg })}`; return Q(`${b}[と]${said}`, `${w[1]} a dit que ${r.fr.replace(/que j'ai |que je suis |où je suis |où j'ai /, m => ({ "que j'ai ": `qu'${il} avait `, "où je suis ": `où ${il} était `, "où j'ai ": `où ${il} avait ` })[m] || m).replace(/ (allé)\b/, w[2] ? " allée" : " allé")} ${neg ? "n'était pas" : "était"} ${a[n.g]}.`, ["citer.iu", "adj.conj", ...r.tags], pol, { alts: alt(b) }); }
+    const a = pick([...common, ...tag("come")]), past = coin(.5), neg = coin(.3), c = ctx(a, { time: when(past), min: 1, who: w }), b = `${w[0]}は${c.tm}${c.J}${verb(a.v, a.g, { past, neg })}`;
+    return Q(`${w[0]}は${c.tm}${c.J}${V(a, { past, neg })}[と]${said}`, `${w[1]} a dit que ${fr(a, "il", past ? "saidPast" : "saidFut", neg, { name: il, fem: w[2] })}${c.F} ${c.T[1]}.`, ["citer.iu", ...c.tags, vt(a, false), "waga.theme"], pol, { alts: alt(b) });
+  },
+  "citer.desho"() {
+    const pol = coin(), D = pol ? "でしょう" : "だろう", k = rnd(5), T = pick([["明日(あした)", "demain"], ["来週(らいしゅう)", "la semaine prochaine"], ["今晩(こんばん)", "ce soir"], ["明後日(あさって)", "après-demain"]]);
+    if (k === 0) { const m = pick([["寒(さむ)い", "froid"], ["暑(あつ)い", "chaud"], ["涼(すず)しい", "frais"], ["暖(あたた)かい", "doux"]]), T = ["明日(あした)", "demain"]; return Q(`${T[0]}は今日(きょう)[より]${coin() ? m[0] : m[0].slice(0, -1) + "くなる"}${D}`, `${T[1]}, il fera sans doute plus ${m[1]} qu'aujourd'hui.`, ["citer.desho", "comparer.plus"], pol, { alts: [`${T[0]}は今日(きょう)より${m[0]}${D}`, `${T[0]}は今日(きょう)より${m[0].slice(0, -1)}くなる${D}`] }); }
+    if (k === 1) { const m = pick([["雨(あめ)[が]降(ふ)る", "il va sans doute pleuvoir"], ["雪(ゆき)[が]降(ふ)る", "il va sans doute neiger"]]); return Q(`${T[0]}は${m[0]}${D}から、${pick([["傘(かさ)[を]持(も)っていきます", "傘(かさ)[を]持(も)っていく", "j'emporte un parapluie", "motte.objet"]])[pol ? 0 : 1]}`, `${T[1]}, ${m[1]}, alors j'emporte un parapluie.`, ["citer.desho", "to.raison", "motte.objet"], pol); }
+    if (k === 2) { const x = pick([["どちら", "lequel des deux"], ["誰(だれ)", "qui"]]), v = pick([["勝(か)つ", 1, "gagner"], ["来(く)る", 3, "venir"], ["負(ま)ける", 2, "perdre"]]), m = v[2] === "venir" ? ["パーティー[に]", " à la fête"] : ["の試合(しあい)は", " le match"]; return Q(`${T[0]}${m[0]}${x[0]}[が]${v[0]}${D}か？`, `je me demande ${x[1]} va ${v[2]}${m[1]} ${v[2] === "venir" ? T[1] : ("de " + T[1]).replace("de demain", "de demain").replace("de après", "d'après")}.`, ["citer.desho", "question.mots", "waga.sujet"], pol, { alts: [`${T[0]}${m[0]}${x[0]}が${v[0]}${D}`] }); }
+    if (k === 3) { const p = pick([P.parc, P.gare, P.mer, P.grand]), d = pick([["日曜日(にちようび)", "dimanche"], ["祝日(しゅくじつ)", "férié"], ["夏休(なつやす)み", "les vacances d'été"]]); return Q(`${d[0]}だから、${p[0]}[に]人(ひと)[が]たくさんいる${D}`, `c'est ${d[1]}, alors il y a sans doute beaucoup de monde ${p[1]}.`, ["citer.desho", "to.raison", "iruaru.ilya", "ni.etre"], pol); }
+    const w = pick(PEOPLE), a = pick([A.venirfete, A.afac, A.aboul, A.rentrer, A.acine]), neg = coin(.4), r = pick([["忙(いそが)しい", "occupé"], ["疲(つか)れている", "fatigué"]]); return Q(`${w[0]}は${r[0]}から、${T[0]}${obj(a)}${V(a, { neg: true })}${D}`, `${w[1]} est ${r[1]}${w[2] ? "e" : ""}, alors ${fr(a, "il", "fut", true, { name: w[2] ? "elle" : "il", fem: w[2] }).replace("pas ", "sans doute pas ")} ${T[1]}.`, ["citer.desho", "to.raison", pt(a), "waga.theme"], pol);
+  },
+  "koto.aimer"() {
+    const pol = coin(), o = { past: coin(.25), neg: coin(.3), pol }, a = pick(tag("like")), k = rnd(3), c = ctx(a, { min: 1 }), w = coin(.4) ? pick(PEOPLE) : null, c2 = w ? ctx(a, { min: 1, who: w }) : c;
+    if (k === 0) { const b = pick(tag("like").filter(b => b.v !== a.v)), d = ctx(b, { min: 0 }); return Q(`${c.J}${a.v}[より]${d.J}${b.v}方(ほう)[が]${da("好(す)き", { pol })}`, `je préfère ${inf(b)}${d.F} plutôt que ${inf(a)}${c.F}.`.replace("que écouter", "qu'écouter"), ["koto.aimer", "comparer.prefere", ...c.tags, ...d.tags], pol, { note: "Entre deux verbes : 〜より 〜方が好き (sans の devant 方)." }); }
+    if (k === 1) { const g = coin(), p = w || pick(PEOPLE), b = pick([A.cuisine, A.chant, A.dessin, A.piano, A.danser, A.nager, A.auto]); return Q(`${p[0]}は${obj(b)}${b.v}の[が]${da(g ? "上手(じょうず)" : "下手(へた)", { neg: g && o.neg, pol })}`, `${p[1]} ${g ? (o.neg ? "n'est pas doué" : "est doué") : "est mauvais"}${p[2] ? "e" : ""} pour ${inf(b)}.`, ["koto.aimer", "waga.gout", pt(b), "waga.theme"], pol); }
+    const h = coin(.25), s = w ? w[1] : "je"; if (h) o.neg = false; const A1 = h ? (o.past ? ["détestais", "détestait"] : ["déteste", "déteste"]) : o.past ? ["aimais", "aimait"] : ["aime", "aime"], vb = A1[w ? 1 : 0];
+    return Q(`${w ? w[0] + "は" : ""}${c2.J}${a.v}の[が]${da(h ? "嫌(きら)い" : "好(す)き", o)}`, `${s} ${o.neg ? `n'${vb} pas` : vb} ${inf(a, w ? "il" : "je")}${c2.F}.`, ["koto.aimer", "waga.gout", ...c2.tags, w && "waga.theme"], pol, { alts: [`${w ? w[0] + "は" : ""}${c2.J}${a.v}ことが${da(h ? "嫌(きら)い" : "好(す)き", o)}`] });
+  },
+  "koto.savoir"() {
+    const o = { past: coin(.2), neg: coin(.4), pol: coin() }, a = pick(tag("can")), w = coin(.6) ? pick(PEOPLE) : null, k = rnd(3), dk = q => `{${verb("できる", 2, q)}|できる}`;
+    if (k === 0) { const b = pick(tag("can").filter(b => b.v !== a.v && !/colis|argent/.test(b.id))), P3 = w ? w[0] + "は" : ""; const a1 = a.pl.includes("poste") || a.id === "argent" ? A.nager : a; if (a1.v === b.v) return R["koto.savoir"](); return Q(`${P3}${obj(a1)}${a1.v}こと[が]${dk({ pol: o.pol })}が、${obj(b)}${b.v}こと[は]${dk({ neg: true, pol: o.pol })}`, `${w ? w[1] : "je"} ${w ? "sait" : "sais"} ${inf(a1)}, mais ${w ? (w[2] ? "elle" : "il") : "je"} ne ${w ? "sait" : "sais"} pas ${inf(b)}.`, ["koto.savoir", "waga.oppose", pt(a1), w && "waga.theme"], o.pol); }
+    if (k === 1) { const p = pick([["この駅(えき)", "dans cette gare"], ["あのコンビニ", "dans ce konbini là-bas"], ["この図書館(としょかん)", "dans cette bibliothèque"]]), b = pick({ "この駅": [A.argent, A.souv, A.billet], "あのコンビニ": [A.argent, A.colis, A.cafe], "この図書館": [A.livemp, A.jap, A.film] }[kanji(p[0])]), q = coin(.3); return Q(`${p[0]}[で]${obj(b)}${b.v}こと[が]${dk({ neg: !q && o.neg, pol: o.pol })}${q ? (o.pol ? "か？" : "？") : ""}`, `${q ? "est-ce qu'on peut" : o.neg ? "on ne peut pas" : "on peut"} ${inf({ ...b, o: b.o && !q && o.neg ? negObj(b.o) : b.o })} ${p[1]}${q ? " ?" : "."}`, ["koto.savoir", "de.lieu", "kosoado.distance", pt(b), q && "question.forme"], o.pol); }
+    const v = o.past ? ["savais", "savait"][w ? 1 : 0] : ["sais", "sait"][w ? 1 : 0], T = o.past ? ["前(まえ)は", "avant, "] : pick([["まだ", "enc"], ["", ""]]).map(x => o.neg ? x : ""), a2 = /colis|argent/.test(a.id) ? A.kanji : a;
+    return Q(`${w ? w[0] + "は" : ""}${T[0]}${obj(a2)}${a2.v}こと[が]${dk(o)}`, `${T[1] === "enc" ? "" : T[1]}${w ? w[1] : "je"} ${o.neg ? `ne ${v} pas${T[1] === "enc" ? " encore" : ""}` : v} ${inf(a2)}.`, ["koto.savoir", pt(a2), "verbe." + (o.pol ? "poli" : "neutre"), w && "waga.theme"], o.pol);
+  },
+  "koto.hobby"() {
+    const pol = coin(), a = pick(tag("hob")), w = coin(.6) ? pick(PEOPLE) : null, c = ctx(a, { min: 1, who: w }), k = rnd(3), S = w ? w[0] + "[の]" : "";
+    if (k === 0) { const T = pick([["土曜日(どようび)[に]", " le samedi"], ["日曜日(にちようび)[に]", " le dimanche"]]); return Q(`${S}趣味(しゅみ)は、${T[0]}${c.J}${a.v}こと${pol2(pol)}`, `${w ? ("le passe-temps de " + w[1]).replace("de le ", "du ") : "mon passe-temps"}, c'est de ${inf(a, w ? "il" : "je")}${c.F}${T[1]}.`, ["koto.hobby", "ni.heure", ...c.tags, w && "no.de"], pol); }
+    if (k === 1) { const b = pick(tag("hob").filter(b => b.v !== a.v)); return Q(`${S}趣味(しゅみ)は${obj(a)}${a.v}こと[と]${obj(b)}${b.v}こと${pol2(pol)}`, `${w ? ("les passe-temps de " + w[1]).replace("de le ", "du ") : "mes passe-temps"}, c'est de ${inf(a, w ? "il" : "je")} et de ${inf(b, w ? "il" : "je")}.`, ["koto.hobby", "to.et", pt(a), w && "no.de"], pol); }
+    return Q(`${S}趣味(しゅみ)は${c.J}${a.v}こと${pol2(pol)}`, `${w ? ("le passe-temps de " + w[1]).replace("de le ", "du ") : "mon passe-temps"}, c'est de ${inf(a, w ? "il" : "je")}${c.F}.`, ["koto.hobby", ...c.tags, w && "no.de"], pol);
+  },
+  "exp.deja": () => koto(false), "exp.jamais": () => koto(true),
+  /* ── Construire la phrase ── */
+  "question.forme"() {
+    const kind = pick(["poli", "neutre", "no"]), pol = kind === "poli", s = pol ? "vous" : "tu", reg = { poli: "poli", neutre: "neutre, sans particule", no: "neutre avec の : « ah bon ? »" }[kind], end = { poli: "か？", neutre: "？", no: "の？" }[kind], k = rnd(3);
+    if (k === 0) { const n = pickN(), a = pick(n.a), D = pick([["この", "ici"], ["その", "près de toi"], ["あの", "là-bas"]]), past = coin(.3), neg = coin(.2), body = a.k === "i" ? adjI(a.jp, { past, neg, pol }) : kind === "no" && !past && !neg ? a.jp + "な" : pol || past || neg ? da(a.jp, { past, neg, pol }) : a.jp; return Q(`${D[0]}${n.jp}は${body}${end}`, `${kind === "no" ? "ah bon, " : ""}${etre(`${cet(n)} (${D[1]})`, { past, neg })} ${a[n.g]} ?`, ["question.forme", "kosoado.distance", "adj.conj"], pol, { reg }); }
+    const past = coin(.6), neg = coin(.25), a = pick(common.filter(a => !/ma |mes |mon /.test(a.o || ""))), c = ctx(a, { time: when(past), min: 1 });
+    return Q(`${c.tm}${c.J}${V(a, { past, neg, pol })}${end}`, `${kind === "no" ? "ah bon, " : ""}${c.tf}${fr(a, s, when(past), neg)}${c.F.replace("ma chambre", pol ? "votre chambre" : "ta chambre").replace("ma famille", pol ? "votre famille" : "ta famille").replace("mon grand", pol ? "votre grand" : "ton grand")} ?`, ["question.forme", ...c.tags, vt(a, pol)], pol, { reg });
+  },
+  "question.mots"() {
+    const pol = coin(), past = coin(.65), e = (v, g, q = {}) => `{${verb(v, g, { past, pol, ...q })}|${v}}${pol ? "か？" : "？"}`, T = pick(TIME[when(past)].filter(t => !t[0].includes("["))), t = when(past), S = pol ? "vous" : "tu", k = rnd(6);
+    if (k === 0) { const a = pick(common.filter(a => a.pl.length && a.o && !/ma |mes /.test(a.o))); return Q(`${T[0]}、どこ[で]${obj(a)}${e(a.v, a.g)}`, `${T[1]}, où est-ce que ${fr(a, S, t)} ?`, ["question.mots", "de.lieu", pt(a), vt(a, pol)], pol); }
+    if (k === 1) { const a = pick(tag("inv").filter(a => !has(a, "solo"))); return Q(`${T[0]}、誰(だれ)[と]${obj(a)}${e(a.v, a.g)}`, `${T[1]}, avec qui est-ce que ${fr(a, S, t)} ?`, ["question.mots", "to.avec", pt(a), vt(a, pol)], pol); }
+    if (k === 2) { const v = pick([["食(た)べる", 2, "manger", P.resto], ["買(か)う", 1, "acheter", P.grand], ["する", 3, "faire", P.kyo], ["飲(の)む", 1, "boire", P.cafe], ["読(よ)む", 1, "lire", P.bib]]); return Q(`${T[0]}、${v[3][0]}[で]何(なに)[を]${e(v[0], v[1])}`, `${T[1]}, qu'est-ce que ${fr({ inf: v[2], c: "" }, S, t)} ${v[3][1]} ?`, ["question.mots", "de.lieu", "wo.objet", v[1] === 3 ? "verbe.irr" : pol ? "verbe.poli" : "verbe.neutre"], pol); }
+    if (k === 3) { const a = pick([A.sortir, A.rentrer, A.aboul, A.arriver, A.coucher, A.lever]); return Q(`${T[0].replace("の夜(よる)", "")}、何時(なんじ)[に]${obj(a)}${e(a.v, a.g)}`, `${T[1].replace("hier soir", "hier")}, à quelle heure est-ce que ${fr(a, S, t)} ?`, ["question.mots", "ni.heure", pt(a), vt(a, pol)], pol); }
+    if (k === 4) { const x = pick([["音楽(おんがく)", "genre de musique"], ["映画(えいが)", "genre de films"], ["食(た)べ物(もの)", "genre de nourriture"], ["スポーツ", "genre de sport"], ["本(ほん)", "genre de livres"]]), i = coin(); return i ? Q(`どんな${x[0]}[が]一番(いちばん)好(す)き${pol ? "ですか" : ""}？`, `quel ${x[1]} ${pol ? "préférez-vous" : "préfères-tu"} ? (le plus)`, ["question.mots", "comparer.ichiban", "waga.gout"], pol) : Q(`どんな${x[0]}[が]好(す)き${pol ? "ですか" : ""}？`, `quel ${x[1]} ${pol ? "aimez-vous" : "aimes-tu"} ?`, ["question.mots", "waga.gout"], pol); }
+    const a = pick(common.filter(a => !/ma |mes /.test(a.o || ""))); const D = pick([["昨日(きのう)", "hier"], ["先週(せんしゅう)", "la semaine dernière"]]); return Q(`どうして${D[0]}${obj(a)}{${verb(a.v, a.g, { past: true, neg: true, pol })}|${a.v}}${pol ? "か？" : "の？"}`, `pourquoi est-ce que ${fr(a, S, "past", true)} ${D[1]} ?`, ["question.mots", "question.forme", pt(a), vt(a, pol)], pol);
+  },
+  "kosoado.distance"() {
+    const D = pick([["こ", "ici"], ["そ", "près de toi"], ["あ", "là-bas"]]), pol = coin(), k = rnd(5), n = pickN(n => !n.L && n.jp !== "手紙(てがみ)"), w = pick(PEOPLE);
+    if (k === 0) return Q(`${D[0]}の${n.jp}は誰(だれ)[の]${pol ? "ですか" : ""}？`, `à qui est ${cet(n)} (${D[1]}) ?`, ["kosoado.distance", "no.de", "question.mots"], pol);
+    if (k === 1) { const r = rel(n, { past: true, who: coin() ? w : null }), neg = coin(.3); return Q(`${D[0]}れは${da(r.jp, { neg, pol })}`, `ça (${D[1]}), ${neg ? "ce n'est pas" : "c'est"} ${r.fr}.`, ["kosoado.distance", ...r.tags, "desu.conj"], pol); }
+    if (k === 2) { const p = pick([["駅(えき)", "la gare"], ["図書館(としょかん)", "la bibliothèque"], ["トイレ", "les toilettes"], ["交番(こうばん)", "le poste de police"], ["銀行(ぎんこう)", "la banque"], ["バス停(てい)", "l'arrêt de bus"]]), l = pick([["ここ", "ici"], ["そこ", "là (près de vous)"], ["あそこ", "là-bas"]]), m = pick([["前(まえ)", "devant"], ["隣(となり)", "à côté"], ["後(うし)ろ", "derrière"]]), q = pick([["あのビル", "cet immeuble là-bas"], ["この本屋(ほんや)", "cette librairie-ci"]]), v = p[1].startsWith("les") ? "sont" : "est"; return Q(`${p[0]}は${q[0]}[の]${m[0]}[に]{${verb("ある", 1, { pol })}|ある}`, `${p[1]} ${v} ${m[1]}${m[1] === "à côté" ? " de" : ""} ${q[1]}.`, ["kosoado.distance", "iruaru.ilya", "no.de", "ni.etre"], pol); }
+    if (k === 3) { const v = pick(n.v.filter(v => v[2] !== "écrire")), T = pick(TIME.past.slice(0, 3)); return Q(`どの${n.jp}[を]${v[0] && `{${verb(v[0], v[1], { past: true, pol })}|${v[0]}}`}${pol ? "か" : ""}？`, `quel${n.g === "f" ? "le" : ""} ${n.f} est-ce que ${fr({ inf: v[2], c: "" }, pol ? "vous" : "tu", "past", false, { agr: n.g })} ?`, ["kosoado.distance", "question.mots", "wo.objet", pol ? "verbe.poli" : "verbe.neutre"], pol); }
+    const a = pick(n.a), b = pick(n.a.filter(b => !clash(a, b))), o = { pol, neg: coin(.3) }; return b ? think(`${D[0]}の${adjJ(a, n)}は${adj(b, o)}`, `${D[0]}の${adjJ(a, n)}は${adj(b, { neg: o.neg })}`, `${etre(`${cet({ ...n, f: adjN(a, n, true) })} (${D[1]})`, o)} ${b[n.g]}`, ["kosoado.distance", "adj.nom", "adj.conj"], pol) : R["kosoado.distance"]();
+  },
+  "relative.que": () => relat("que"), "relative.sujet": () => relat("sujet"), "relative.ou": () => relat("ou"),
+  "relative.qui"() {
+    const pol = coin(), k = rnd(4), t = pick([["人(ひと)", "la personne", "elle"], ["学生(がくせい)", "l'étudiant"], ["子供(こども)", "l'enfant"], ["女(おんな)の人(ひと)", "la femme"], ["男(おとこ)の人(ひと)", "l'homme"]]), W = pick([["帽子(ぼうし)[を]かぶって", "porte un chapeau"], ["コート[を]着(き)て", "porte un manteau"], ["眼鏡(めがね)[を]かけて", "porte des lunettes"], ["赤(あか)い靴(くつ)[を]はいて", "porte des chaussures rouges"]]), a = pick(tag("prog").filter(a => a.pl.length && !/ma |mes /.test(a.o || ""))), act = coin(), p = pick([["あそこ[で]", "là-bas"], [P[pick(a.pl)][0] + "[で]", P[pick(a.pl)][1]]]);
+    const pl = P[pick(a.pl)], x = act ? [`${pl[0]}[で]${obj(a)}${TE(a)}いる`, `${fr(a, "il", "pres", false, { name: " " }).trim()} ${pl[1].replace("ma ", "sa ")}`, [pt(a), "de.lieu"]] : [`${W[0]}いる`, W[1], ["wo.objet"]];
+    if (k === 0) return Q(`${x[0]}${t[0]}は誰(だれ)${pol ? "ですか" : ""}？`, `qui est ${t[1]} qui ${x[1]} ?`, ["relative.qui", "te.iru", "question.mots", ...x[2]], pol);
+    if (k === 1) { const w = pick(PEOPLE); return Q(`${x[0]}${t[0]}は${w[0]}[の]友達(ともだち)${pol2(pol)}`, `${t[1]} qui ${x[1]} est un${/personne|femme/.test(t[1]) ? "e amie" : " ami"} ${("de " + w[1]).replace("de le ", "du ")}.`, ["relative.qui", "te.iru", "no.de", "desu.conj", ...x[2]], pol); }
+    if (k === 2) { const l = pick([["日本語(にほんご)[が]分(わ)かる", "comprennent le japonais"], ["英語(えいご)[を]話(はな)す", "parlent anglais"], ["東京(とうきょう)[に]住(す)んでいる", "habitent à Tokyo"], ["漢字(かんじ)[を]読(よ)むことができる", "savent lire les kanjis"], ["日本(にほん)[に]行(い)ったことがある", "sont déjà allées au Japon"]]), p2 = pick([["この会社(かいしゃ)", "dans cette entreprise"], ["このクラス", "dans cette classe"], ["私(わたし)の家族(かぞく)", "dans ma famille"]]), neg = coin(.25), n = 2 + rnd(4); return neg ? Q(`${p2[0]}[に]${l[0]}人(ひと)は${verb("いる", 2, { neg: true, pol })}`, `il n'y a pas de personnes qui ${l[1]} ${p2[1]}.`, ["relative.qui", "iruaru.ilya", "ni.etre"], pol, { alts: [`${p2[0]}に${l[0]}人(ひと)が${verb("いる", 2, { neg: true, pol })}`] }) : Q(`${p2[0]}[に]${l[0]}人(ひと)[が]${NB[n]}{${verb("いる", 2, { pol })}|いる}`, `il y a ${n} personnes qui ${l[1]} ${p2[1]}.`, ["relative.qui", "nombre.gens", "iruaru.ilya", "ni.etre"], pol); }
+    const T = pick(TIME.past.slice(0, 3)), b = pick([["駅(えき)[で]会(あ)った", "que j'ai vue à la gare"], ["話(はな)した", "à qui j'ai parlé"], ["写真(しゃしん)[を]撮(と)った", "qui a pris les photos"], ["電話(でんわ)[を]した", "qui a téléphoné"]]), y = pick([ADJ["親切"], ADJ["若い"], ADJ["優しい"], ADJ["元気"]]); return think(`${T[0]}${b[0]}人(ひと)は、とても${adj(y, { pol })}`, `${T[0]}${b[0]}人(ひと)は、とても${adj(y, {})}`, `la personne ${b[1]} ${T[1]} est très ${y.f}`, ["relative.qui", "adj.conj", b[0].includes("で") && "de.lieu", b[0].includes("を") && "wo.objet"], pol);
+  },
+  "iruaru.ilya"() {
+    const o = { past: coin(.4), neg: coin(.3), pol: coin() }, live = coin(), v = live ? ["いる", 2] : ["ある", 1], e = `{${verb(v[0], v[1], o)}|${v[0]}}`, p = pick([P.parc, P.gare, P.fac, ["駅(えき)の前(まえ)", "devant la gare"], ["家(いえ)の近(ちか)く", "près de chez moi"], ["ホテルの隣(となり)", "à côté de l'hôtel"], ["学校(がっこう)の後(うし)ろ", "derrière l'école"]]), ya = o.neg ? (o.past ? "il n'y avait pas" : "il n'y a pas") : o.past ? "il y avait" : "il y a";
+    const X = live ? [["子供(こども)", "enfants"], ["猫(ねこ)", "chats"], ["犬(いぬ)", "chiens"], ["学生(がくせい)", "étudiants"], ["外国人(がいこくじん)", "étrangers"], ["鳥(とり)", "oiseaux"], ["観光客(かんこうきゃく)", "touristes"]] : [["木(き)", "arbres"], ["ベンチ", "bancs"], ["店(みせ)", "magasins"], ["レストラン", "restaurants"], ["花(はな)", "fleurs"], ["自転車(じてんしゃ)", "vélos"], ["自動販売機(じどうはんばいき)", "distributeurs"]], x = pick(X), T = pick(o.past ? TIME.past.slice(0, 3) : live ? [["今(いま)", "en ce moment"]] : [["ほら", "regarde"]]), k = rnd(3);
+    if (k === 0 && !o.neg) { const n = 2 + rnd(4); return live ? Q(`${T[0]}、${p[0]}[に]${x[0]}[が]たくさん${e}`, `${T[1]}, ${ya} beaucoup de ${x[1]} ${p[1]}.`, ["iruaru.ilya", "ni.etre", p[0].includes("の") && "no.de"], o.pol) : Q(`${p[0]}[に]${x[0]}[が]${TSU[n]}${e}`, `${ya} ${NF[n]} ${x[1]} ${p[1]}.`, ["iruaru.ilya", "ni.etre", "nombre.choses", p[0].includes("の") && "no.de"], o.pol); }
+    if (k === 1) { const n = pickN(n => n.L && !/部屋|町/.test(n.jp)), a = pick(n.a.filter(a => !/遠|近/.test(a.jp))), q = coin(), p2 = pick([["この近(ちか)く", "près d'ici"], ["ホテルの近(ちか)く", "près de l'hôtel"], ["駅(えき)の近(ちか)く", "près de la gare"]]); return Q(`${p2[0]}[に]${adjJ(a, n)}[が]{${verb("ある", 1, { neg: !q && o.neg, pol: o.pol })}|ある}${q ? (o.pol ? "か？" : "？") : ""}`, `${q ? "est-ce qu'il y a" : o.neg ? "il n'y a pas" : "il y a"} ${!q && o.neg ? "de " + adjN(a, n, true) : adjN(a, n)} ${p2[1]}${q ? " ?" : "."}`, ["iruaru.ilya", "adj.nom", "ni.etre", q && "question.forme"], o.pol); }
+    return Q(`${T[0]}、${p[0]}[に]${x[0]}[が]${e}`, `${T[1]}, ${ya} ${o.neg ? "d" + (voy(x[1]) ? "'" : "e ") : "des "}${x[1]} ${p[1]}.`, ["iruaru.ilya", "ni.etre", p[0].includes("の") && "no.de"].concat(p[0].includes("の") ? [] : ["waga.sujet"]), o.pol, { alts: [`${T[0]}${p[0]}に${x[0]}は${verb(v[0], v[1], o)}`] });
+  },
+  "iruaru.avoir"() {
+    const o = { past: coin(.3), neg: coin(.35), pol: coin() }, live = coin(), k = rnd(3), w = coin(.4) ? pick(PEOPLE) : null, ai = o.neg ? (o.past ? ["je n'avais pas", "n'avait pas"] : ["je n'ai pas", "n'a pas"]) : o.past ? ["j'avais", "avait"] : ["j'ai", "a"], S = w ? `${w[1]} ${ai[1]}` : ai[0];
+    if (live && !o.neg) { const n = 1 + rnd(4), x = pick([["兄(あに)", "grand frère", "grands frères", "m"], ["妹(いもうと)", "petite sœur", "petites sœurs", "f"], ["子供(こども)", "enfant", "enfants", "m"], ["日本人(にほんじん)の友達(ともだち)", "ami japonais", "amis japonais", "m"]]); return Q(`${w ? w[0] + "は" : ""}${x[0]}[が]${NB[n]}{${verb("いる", 2, { pol: o.pol })}|いる}`, `${w ? w[1] + " a" : "j'ai"} ${n === 1 ? (x[3] === "f" ? "une" : "un") : NF[n]} ${n === 1 ? x[1] : x[2]}.`, ["iruaru.avoir", "nombre.gens", w && "waga.theme"], o.pol); }
+    const x = pick([["時間(じかん)", "de temps", "du temps"], ["お金(かね)", "d'argent", "de l'argent"], ["約束(やくそく)", "de rendez-vous", "un rendez-vous"], ["授業(じゅぎょう)", "de cours", "un cours"], ["会議(かいぎ)", "de réunion", "une réunion"], ["仕事(しごと)", "de travail", "du travail"]]), E = `{${verb("ある", 1, o)}|ある}`, T = o.past ? pick([["昨日(きのう)", "hier, "], ["先週(せんしゅう)", "la semaine dernière, "]]) : pick([["今日(きょう)", "aujourd'hui, "], ["明日(あした)", "demain, "], ["金曜日(きんようび)[に]", "vendredi, "]]);
+    if (k === 0) { const neg = !o.neg, ev = /会議|授業|約束|仕事/.test(x[0]) ? pick([A.amer, A.jouer, A.film, A.voyager]) : pick([A.film, A.voyager, A.vet, A.akyo]), busy = /会議|授業|約束|仕事/.test(x[0]); return Q(`${T[0].replace("[に]", "")}は${x[0]}[が]${busy ? (o.past ? "あった" : "ある") : o.past ? "なかった" : "ない"}から、${obj(ev)}${V(ev, { past: o.past, neg: true, pol: o.pol })}`, `${T[1]}${busy ? (o.past ? "j'avais " : "j'ai ") + x[2] : (o.past ? "je n'avais pas " : "je n'ai pas ") + x[1]}, alors ${fr(ev, "je", o.past ? "past" : "pres", true)}.`, ["iruaru.avoir", "to.raison", pt(ev), vt(ev, o.pol)], o.pol); }
+    return Q(`${w ? w[0] + "は" : ""}${T[0]}${x[0]}[が]${E}`, `${T[1]}${S} ${o.neg ? x[1] : x[2]}.`, ["iruaru.avoir", T[0].includes("[") && "ni.heure", w && "waga.theme"].concat(w || T[0].includes("[") ? [] : [o.pol ? "verbe.poli" : "verbe.neutre"]), o.pol);
+  },
+  "comparer.plus"() {
+    const pol = coin(), k = rnd(3), n = pickN(), a = pick(n.a.filter(a => !/いい/.test(a.jp))), f = n.g === "f", c = a.jp === "安(やす)い" ? `moins ch${f ? "ère" : "er"}` : a.jp === "おいしい" ? `meilleur${f ? "e" : ""}` : a.jp === "近(ちか)い" ? "plus près" : "plus " + a[n.g];
+    if (k === 0) return think(`この${n.jp}はあの${n.jp}[より]${adj(a, { pol })}`, `この${n.jp}はあの${n.jp}より${adj(a, {})}`, `${cet(n)} (ici) est ${c} que ${f ? "celle" : "celui"} de là-bas`, ["comparer.plus", "kosoado.distance", "adj.conj"], pol, { alts: [`この${n.jp}の方(ほう)があの${n.jp}より${adj(a, { pol })}`] });
+    if (k === 1) { const r = rel(n, { past: true }), past = coin(.3); return think(`${r.jp}はこの${n.jp}[より]${adj(a, { pol, past })}`, `${r.jp}はこの${n.jp}より${adj(a, { past })}`, `${etre(r.fr, { past })} ${c} que ${f ? "celle" : "celui"}-ci`, ["comparer.plus", ...r.tags, "adj.conj"], pol); }
+    const X = pick([["電車(でんしゃ)", "le train", "バス", "le bus", "速(はや)い", "plus rapide"], ["飛行機(ひこうき)", "l'avion", "新幹線(しんかんせん)", "le Shinkansen", "速(はや)い", "plus rapide"], ["東京(とうきょう)", "Tokyo", "大阪(おおさか)", "Osaka", "大(おお)きい", "plus grand"], ["漢字(かんじ)", "les kanjis", "ひらがな", "les hiraganas", "難(むずか)しい", "plus difficiles"], ["沖縄(おきなわ)", "Okinawa", "北海道(ほっかいどう)", "Hokkaido", "暖(あたた)かい", "plus chaud"], ["日本(にほん)の夏(なつ)", "l'été japonais", "フランスの夏(なつ)", "l'été français", "暑(あつ)い", "plus chaud"]]), v = X[1].startsWith("les") ? "sont" : "est"; return Q(`${X[0]}は${X[2]}[より]${X[4]}[と]{${verb("思(おも)う", 1, { pol })}|思(おも)う}`, `je pense que ${X[1]} ${v} ${X[5]} que ${X[3]}.`, ["comparer.plus", "citer.omou", X[0].includes("の") && "no.de"], pol, { alts: [`${X[0]}の方(ほう)が${X[2]}より${X[4]}と${verb("思(おも)う", 1, { pol })}`] });
+  },
+  "comparer.prefere"() {
+    const pol = coin(), D = pol ? "です" : "", k = rnd(4), [a, b] = two(), at = s => ("à " + s).replace("à les ", "aux ").replace("à le ", "au "), w = coin(.3) ? pick(PEOPLE) : null;
+    if (k === 0) return Q(`${a[0]}[と]${b[0]}、どちら[が]好(す)き${D}${pol ? "か" : ""}？`, `${pol ? "vous préférez" : "tu préfères"} ${a[1]} ou ${b[1]} ?`, ["comparer.prefere", "to.et", "question.mots"], pol, { alts: ["どちら", "どっち"].flatMap(q => ["", "と"].flatMap(t => ["が", "の方(ほう)が"].map(g => `${a[0]}と${b[0]}${t}${q}${g}好(す)き${D}${pol ? "か" : ""}`))) });
+    if (k === 1) { const x = pick(tag("like")), y = pick(tag("like").filter(y => y.v !== x.v)); return Q(`${obj(y)}${y.v}[より]、${obj(x)}${x.v}方(ほう)[が]${da("好(す)き", { pol })}`, `je préfère ${inf(x)} plutôt que ${inf(y)}.`, ["comparer.prefere", "koto.aimer", pt(x)], pol, { note: "Entre deux verbes : 〜より 〜方が好き." }); }
+    if (k === 2) { const n = pickN(n => !/試験|手紙/.test(n.jp)), [p, q] = [pick(n.a), null], o = OPP.find(z => z.includes(kanji(p.jp)) && z.every(m => n.a.includes(ADJ[m]))); if (o) { const q2 = ADJ[o.find(m => m !== kanji(p.jp))]; return Q(`${adjJ(q2, n)}[より]${adjJ(p, n)}[の]方(ほう)[が]${da("好(す)き", { pol })}`, `je préfère ${adjN(p, n)} plutôt qu'${adjN(q2, n)}.`, ["comparer.prefere", "adj.nom", "waga.gout"], pol); } }
+    return Q(`${w ? w[0] + "は" : ""}${b[0]}[より]${a[0]}[の]方(ほう)[が]${da("好(す)き", { pol })}`, `${w ? w[1] : "je"} préfère ${a[1]} ${at(b[1])}.`, ["comparer.prefere", "waga.gout", w && "waga.theme"], pol, { alts: [`${w ? w[0] + "は" : ""}${a[0]}の方(ほう)が${b[0]}より${da("好(す)き", { pol })}`] });
+  },
+  "comparer.ichiban"() {
+    const pol = coin(), k = rnd(4), G = pick([[["食(た)べ物(もの)", "de tous les aliments"], ["寿司(すし)", "les sushis"], ["ラーメン", "les ramens"], ["カレー", "le curry"]], [["スポーツ", "de tous les sports"], ["サッカー", "le foot"], ["テニス", "le tennis"], ["野球(やきゅう)", "le base-ball"]], [["季節(きせつ)", "de toutes les saisons"], ["春(はる)", "le printemps"], ["夏(なつ)", "l'été"], ["秋(あき)", "l'automne"], ["冬(ふゆ)", "l'hiver"]], [["動物(どうぶつ)", "de tous les animaux"], ["猫(ねこ)", "les chats"], ["犬(いぬ)", "les chiens"], ["馬(うま)", "les chevaux"]]]), x = pick(G.slice(1));
+    if (k === 0) return Q(`${G[0][0]}[の]中(なか)[で]、${x[0]}[が]一番(いちばん)${da("好(す)き", { pol })}`, `${G[0][1]}, c'est ${x[1]} que je préfère.`.replace(/c'est (les \S+)/, "ce sont $1"), ["comparer.ichiban", "waga.gout", "no.de"], pol);
+    if (k === 1) { const n = pickN(n => !/試験|手紙|番組/.test(n.jp)), a = pick(n.a.filter(a => /高|安|古|大きい|小さい|面白|有名|新|難|おいしい/.test(kanji(a.jp)))); if (!a) return R["comparer.ichiban"](); const p = pick([["この町(まち)", "de cette ville"], ["東京(とうきょう)", "de Tokyo"]]); return n.L && n.jp !== "町(まち)" && n.jp !== "部屋(へや)" ? Q(`${p[0]}[で]一番(いちばん)${adjJ(a, n)}はどこ${pol ? "ですか" : ""}？`, `où est ${def(n)} ${sup(a, n)} ${p[1]} ?`, ["comparer.ichiban", "adj.nom", "question.mots"], pol) : Q(`この中(なか)[で]、どの${n.jp}[が]一番(いちばん)${a.k === "i" ? adjI(a.jp, { pol }) : a.jp + (pol ? "です" : "")}${pol ? "か" : ""}？`, `parmi ceux-là, quel${n.g === "f" ? "le" : ""} ${n.f} est ${sup(a, n)} ?`.replace("ceux-là, quelle", "celles-là, quelle"), ["comparer.ichiban", "question.mots", "kosoado.distance"], pol); }
+    if (k === 2) { const n = pickN(n => n.v[0][2] !== "voir" || !n.L), a = pick(n.a.filter(a => /高|安|古|面白|有名|難|おいしい|きれい|長|楽/.test(kanji(a.jp)))); if (!a) return R["comparer.ichiban"](); const r = rel(n, { past: true }), T = r.jp.replace(new RegExp(TIME.past.map(t => t[0].replace(/[()[\]]/g, "\\$&")).join("|")), "今(いま)まで"), f = r.fr.replace(new RegExp(" (" + TIME.past.map(t => t[1]).join("|") + ")$"), ""); return Q(`これは、${T.replace(n.jp, "")}${n.jp}[の]中(なか)[で]一番(いちばん)${adj(a, { pol })}`.replace("これは", n.L ? "ここは" : "これは"), `${n.L ? "ici" : "ça"}, c'est ${def(n)} ${sup(a, n)} de ${n.g === "f" ? "toutes celles" : "tous ceux"} ${f.slice(def(n).length + 1)} jusqu'ici.`.replace(/(où|que) (j[e'].*?)(e?) jusqu/, (m, q, v) => `${q} ${v}${q === "que" ? (n.g === "f" ? "es" : /s$/.test(v) ? "" : "s") : ""} jusqu`), ["comparer.ichiban", ...r.tags, "adj.conj", "kosoado.distance"], pol); }
+    const w = pick(PEOPLE.filter(p => /兄|父|弟|姉|母|妹/.test(p[0]))), y = pick([["背(せ)[が]高(たか)い", "est l" + (w[2] ? "a" : "e") + " plus grand" + (w[2] ? "e" : "")], ["料理(りょうり)[が]上手(じょうず)", "cuisine le mieux"], ["早(はや)く起(お)きる", "se lève le plus tôt"], ["歌(うた)[が]上手(じょうず)", "chante le mieux"]]); return Q(`家族(かぞく)[の]中(なか)[で]、${w[0]}[が]一番(いちばん)${y[0].startsWith("早") ? `早(はや)く{${verb("起(お)きる", 2, { pol })}|起(お)きる}` : y[0].endsWith("い") ? y[0] + (pol ? "です" : "") : y[0] + pol2(pol)}`, `dans ma famille, c'est ${w[1]} qui ${y[1]}.`, ["comparer.ichiban", "waga.sujet", y[0].startsWith("早") ? "naru.adv" : y[0].startsWith("背") ? "waga.partie" : "waga.gout"], pol);
+  },
+  /* ── Nombres et temps ── */
+  "nombre.gens"() {
+    const n = 1 + rnd(8), pol = coin(), k = rnd(4), past = coin(.4), e = `{${verb("いる", 2, { pol, past })}|いる}`, x = pick([["学生(がくせい)", "étudiant"], ["子供(こども)", "enfant"], ["外国人(がいこくじん)", "étranger"], ["観光客(かんこうきゃく)", "touriste"]]), p = pick(/客|外国/.test(x[0]) ? [P.parc, P.gare, P.kyo] : [P.cl, P.parc, P.bib]), pl = (n > 1 ? "s" : ""), T = past ? pick(TIME.past.slice(0, 3)) : ["今(いま)", "en ce moment"];
+    if (k === 0) return Q(`${T[0]}、${p[0]}[に]${x[0]}[が]何人(なんにん)${e}${pol ? "か" : ""}？`, `${T[1]}, combien ${voy(x[1]) ? "d'" : "de "}${x[1]}s y ${past ? "avait-il" : "a-t-il"} ${p[1]} ?`, ["nombre.gens", "question.mots", "iruaru.ilya", "ni.etre"], pol);
+    if (k === 1) { const m = 2 + rnd(3), w = pick([["友達(ともだち)", "amis"], ["日本人(にほんじん)の友達(ともだち)", "amis japonais"], ["兄弟(きょうだい)", "frères et sœurs"]]), v = pick([["東京(とうきょう)[に]住(す)んで", "habitent à Tokyo"], ["大学(だいがく)[で]勉強(べんきょう)して", "étudient à la fac"], ["日本(にほん)[で]働(はたら)いて", "travaillent au Japon"]]); return Q(`${w[0]}[が]${NB[m]}、${v[0]}${pol ? "います" : "いる"}`, `${NF[m]} de mes ${w[1]} ${v[1]}.`, ["nombre.gens", "te.iru", v[0].includes("[に]") ? "ni.etre" : "de.lieu"], pol); }
+    if (k === 2) { const a = pick(tag("inv").filter(a => has(a, "move") || /film|sushi|ramen|foot/.test(a.id))), pp = coin(.7), t = when(pp), m = 2 + rnd(4), T2 = pick(TIME[t]); return Q(`${T2[0]}、友達(ともだち)${NB[m]}[と]${obj(a)}${V(a, { past: pp, pol })}`.replace("]、", "]"), `${T2[1]}, ${fr(a, "je", t)} avec ${NF[m]} amis.`, ["nombre.gens", "to.avec", pt(a), vt(a, pol), T2[0].includes("[") && "ni.heure"], pol); }
+    return Q(`${T[0]}、${p[0]}[に]${x[0]}[が]${NB[n]}${e}`, `${T[1]}, il y ${past ? "avait" : "a"} ${n === 1 ? "un" : NF[n] || n} ${x[1]}${pl} ${p[1]}.`, ["nombre.gens", "iruaru.ilya", "ni.etre"], pol, { alts: [`${T[0]}${p[0]}に${NB[n]}の${x[0]}が${verb("いる", 2, { pol, past })}`] });
+  },
+  "nombre.choses"() {
+    const n = 2 + rnd(4), pol = coin(), past = coin(.7), t = when(past), T = pick(TIME[t]), x = pick([["りんご", "pommes", P.sup], ["ケーキ", "gâteaux", P.grand], ["おにぎり", "onigiris", P.kon], ["卵(たまご)", "œufs", P.sup], ["パン", "pains", P.kon], ["かばん", "sacs", P.osa], ["お弁当(べんとう)", "bentos", P.gare]]), k = rnd(3);
+    if (k === 0) { const p = pick([["机(つくえ)の上(うえ)", "sur la table"], ["冷蔵庫(れいぞうこ)の中(なか)", "dans le frigo"], ["かばんの中(なか)", "dans le sac"]]), y = x[0] === "かばん" ? ["りんご", "pommes"] : x; return Q(`${p[0]}[に]${y[0]}[が]${TSU[n]}{${verb("ある", 1, { past, pol })}|ある}`, `il y ${past ? "avait" : "a"} ${NF[n]} ${y[1]} ${p[1]}.`, ["nombre.choses", "iruaru.ilya", "ni.etre", "no.de"], pol, { alts: [`${y[0]}が${TSU[n]}${p[0]}に${verb("ある", 1, { past, pol })}`] }); }
+    if (k === 1) { const q = pick([["質問(しつもん)", "questions"], ["かばん", "sacs"], ["お願(ねが)い", "demandes à vous faire"]]), [q0, q1] = q; return Q(`すみません、${q0}[が]${TSU[n]}ありますが、${q0 === "質問(しつもん)" ? "今(いま)聞(き)いてもいいですか" : q0 === "かばん" ? "ここ[に]置(お)いてもいいですか" : "今(いま)話(はな)してもいいですか"}？`, `excusez-moi, j'ai ${NF[n]} ${q1}, je peux ${q0 === "質問(しつもん)" ? "les poser maintenant" : q0 === "かばん" ? "les poser ici" : "en parler maintenant"} ?`, ["nombre.choses", "te.moii", "iruaru.avoir"], true); }
+    return Q(`${T[0]}${x[2][0]}[で]${x[0]}[を]${TSU[n]}{${verb("買(か)う", 1, { past, pol })}|買(か)う}`, `${T[1]}, ${fr({ inf: "acheter", c: `${NF[n]} ${x[1]}` }, "je", t)} ${x[2][1]}.`, ["nombre.choses", "de.lieu", "wo.objet", pol ? "verbe.poli" : "verbe.neutre", T[0].includes("[") && "ni.heure"], pol);
+  },
+  "nombre.fois"() {
+    const pol = coin(), a = pick(tag("freq")), n = 1 + rnd(4), U = pick([["一週間(いっしゅうかん)", "semaine"], ["一(いっ)か月(げつ)", "mois"]]), w = coin(.4) ? pick(PEOPLE) : null, c = ctx(a, { min: 1, who: w }), f = `${U[0]}[に]${FOIS[n]}`, k = rnd(3);
+    if (k === 0) { const b = pick(tag("exp").filter(b => has(b, "move") || has(b, "exp") && !/exam|nihon|kimono|tennis/.test(b.id))), m = 1 + rnd(4), q = c; return Q(`${obj(b)}${FOIS[m]}${ta(b.v, b.g)}こと[が]${verb("ある", 1, { pol })}`, `${fr(b, "je", "past").replace(/^(j'ai|je suis)/, "$1 déjà")} ${NF[m].replace(/^un$/, "une")} fois.`, ["nombre.fois", "exp.deja", pt(b)], pol, { alts: [`${FOIS[m]}${obj(b)}${ta(b.v, b.g)}ことが${verb("ある", 1, { pol })}`] }); }
+    return Q(`${w ? w[0] + "は" : ""}${f}${c.J}{${k === 1 ? teiru(a.v, a.g, { pol }) : verb(a.v, a.g, { pol })}|${a.v}}`, `${fr(a, w ? "il" : "je", "pres", false, { name: w && w[1] })}${c.F} ${NF[n].replace(/^un$/, "une")} fois par ${U[1]}.${k === 1 ? " (habitude, avec ている)" : ""}`, ["nombre.fois", ...c.tags, k === 1 && "te.iru", w && "waga.theme"], pol, { alts: c.all.map(m => `${w ? w[0] + "は" : ""}${f}${m}${k === 1 ? teiru(a.v, a.g, { pol }) : verb(a.v, a.g, { pol })}`) });
+  },
+  "duree.moment"() {
+    const pol = coin(), past = coin(.6), a = pick([A.lever, A.coucher, A.rentrer, A.sortir, A.arriver, A.sortboul]), n = a === A.coucher ? 9 + rnd(3) : 5 + rnd(8), t = when(past), T = TIME[t][0], w = coin(.5) ? pick(PEOPLE) : null, f = fr(a, w ? "il" : "je", t, false, { name: w && w[1], fem: w && w[2] });
+    const jp = `${w ? w[0] + "は" : ""}${T[0]}${n}時(${HEURE[n]}じ)ごろ${obj(a)}${V(a, { past, pol })}`;
+    return Q(jp, `${T[1]}, ${f} vers ${n} h.`, ["duree.moment", pt(a), vt(a, pol), w && "waga.theme"], pol, { alts: [jp.replace("ごろ", "ごろに")] });
+  },
+  "duree.duree"() {
+    const pol = coin(), past = coin(.7), a = pick(tag("long").filter(a => a.pl.length)), d = pick(DUREE), t = when(past), T = pick(TIME[t].slice(0, 3)), p = P[pick(a.pl)], env = coin(.6), neg = false, W = !has(a, "solo") && coin(.4) ? pick(WITH.slice(0, 3)) : null;
+    const v = V(a, { past, pol }), G = env ? "ぐらい" : ""; return Q(`${T[0]}${W ? W[0] : ""}${p[0]}[で]${d[0]}${G}${obj(a)}${v}`, `${T[1]}, ${fr(a, "je", t)} ${p[1]}${W ? " " + W[1] : ""} pendant ${env ? "environ " : ""}${d[1]}.`, ["duree.duree", "de.lieu", W && W[2], pt(a), vt(a, pol)], pol, { alts: [`${T[0]}${W ? W[0] : ""}${p[0]}[で]${obj(a)}${d[0]}${G}${v}`, `${T[0]}${W ? W[0] : ""}${p[0]}[で]${obj(a)}${d[0]}${env ? "くらい" : ""}${v}`] });
+  },
+  "duree.depuis"() {
+    const pol = coin(), k = rnd(3), d = pick(LONG), w = coin(.5) ? pick(PEOPLE) : null;
+    if (k === 0) { const a = pick(tag("long").filter(a => has(a, "prog") && !/dormir/.test(a.id))), h = pick(DUREE.slice(0, 4)), p = P[pick(a.pl)]; return Q(`${w ? w[0] + "は" : ""}もう${h[0]}[も]${p[0]}[で]${obj(a)}{${teiru(a.v, a.g, { pol })}|${a.v}}`, `ça fait déjà ${h[1]} que ${fr(a, w ? "il" : "je", "pres", false, { name: w && w[1] })} ${its(p[1], w)}.`, ["duree.depuis", "te.iru", "de.lieu", pt(a), w && "waga.theme"], pol, { note: "も après une durée insiste : « déjà tout ça »." }); }
+    if (k === 1) { const c = pick([["4月(しがつ)", "avril"], ["9月(くがつ)", "septembre"], ["去年(きょねん)", "l'an dernier"], ["先月(せんげつ)", "le mois dernier"]]), x = pick([["東京(とうきょう)[に]", "住(す)む", 1, "habiter", "à Tokyo", "ni.etre"], ["日本(にほん)の会社(かいしゃ)[で]", "働(はたら)く", 1, "travailler", "dans une entreprise japonaise", "de.lieu"], ["日本語(にほんご)[を]", "勉強(べんきょう)する", 3, "étudier", "le japonais", "wo.objet"], ["ピアノ[を]", "習(なら)う", 1, "apprendre", "le piano", "wo.objet"]]); return Q(`${w ? w[0] + "は" : ""}${c[0]}[から]${x[0]}{${teiru(x[1], x[2], { pol })}|${x[1]}}`, `${fr({ inf: x[3], c: x[4] }, w ? "il" : "je", "pres", false, { name: w && w[1] })} depuis ${c[1]}.`, ["duree.depuis", "te.iru", "to.kara", x[5], w && "waga.theme"], pol); }
+    const a = pick(tag("dur")), p = a.id === "trav" ? P[pick(a.pl)] : null; return Q(`${w ? w[0] + "は" : ""}${p ? p[0] + "[で]" : ""}${obj(a)}${d[0]}{${teiru(a.v, a.g, { pol })}|${a.v}}`, `${fr(a, w ? "il" : "je", "pres", false, { name: w && w[1] })}${p ? " " + p[1] : ""} depuis ${d[1]}.`, ["duree.depuis", "te.iru", pt(a), p && "de.lieu", w && "waga.theme"], pol, { alts: [`${w ? w[0] + "は" : ""}${d[0]}${p ? p[0] + "[で]" : ""}${obj(a)}${teiru(a.v, a.g, { pol })}`] });
   }
 };
 
-/* Transforme une paire en question. mode : "prod" | "comp" */
-const LEX = [...PEOPLE.slice(1), ["母(はは)", "ma mère"], ["姉(あね)", "ma grande sœur"], ["友達(ともだち)", "un ami"], ["家族(かぞく)", "la famille"], ["一人(ひとり)で", "seul"]];
-function make(id, mode) {
-  const it = G[id](), text = plain(it.jp);
-  if (!it.raw) it.voc = [...new Map([...LEX.filter(w => text.includes(w[0])), ...it.voc].map(w => [w[0], w])).values()];
-  const reg = it.reg || (it.pol === undefined ? "" : it.pol ? "poli" : "neutre");
-  if (mode === "comp") return { id, mode, inst: it.raw ? "Quelle forme, quel sens ?" : "Traduis en français", q: it.jp, jpQ: true, voc: it.voc, a: it.fr, jp: it.jp, reg: it.raw ? "" : reg, why: it.why };
-  if (it.ask) return { id, mode, inst: it.ask.inst, q: it.ask.q, jpQ: true, hint: it.ask.hint, voc: it.raw ? [] : it.voc, a: it.ask.a, ok: [it.ask.a, ...(it.ask.alts || []), ...(it.raw ? it.alts : [])], jpA: true, jp: it.jp, reg: "", why: it.why };
-  return { id, mode, inst: "Traduis en japonais", q: it.fr, voc: it.voc, a: it.jp, ok: [it.jp, ...(it.alts || [])], jpA: true, jp: it.jp, reg, why: it.why };
+/* ───────── Morceaux partagés par plusieurs recettes ───────── */
+const pol2 = pol => pol ? "です" : "だ";
+const nous = a => a.inf.startsWith("se ") ? `${F[a.inf][2]}-nous ${comp(a)}`.trim() : `${F[a.inf][2]} ${comp(a)}`.trim();
+const sup = (a, n) => { const l = n.g === "f" ? "la" : "le", f = n.g === "f" ? "e" : ""; return a.jp === "おいしい" ? `${l} meilleur${f}` : a.jp === "安(やす)い" ? `${l} moins ch${f ? "ère" : "er"}` : `${l} plus ${w1(a, n)}`; };
+const pluriel = (f, n) => n === 1 ? f[1] : `${NF[n]} ${f[1].replace(/^une? /, "").replace("thé noir", "thés noir")}${f[1].endsWith("eau") ? "x" : "s"}`;
+const whyVol = (a, pol) => pol ? "Forme en ます : ます → ましょう." : a.g === 1 ? "Godan : le son -u devient -ō (飲む → 飲もう)." : a.g === 2 ? "Ichidan : る → よう." : "Irréguliers : する → しよう, 来る → 来(こ)よう.";
+
+function verbal(pol) {
+  const past = coin(.65), a = pick(common.filter(a => vt(a, pol) !== "verbe.irr")), o = { past, pol, neg: coin(.45), who: coin(.4) ? pick(PEOPLE) : null, time: when(past), min: 2 };
+  if (!o.who && coin(.35)) return mais(a, { past, pol });
+  const c = cl(a, o); return Q(c.jp, c.fr + ".", c.tags, pol, { alts: c.alts, note: whyVerb(a.v, a.g, o) });
+}
+function motte(live) {
+  const pol = coin(), past = coin(.65), t = when(past), k = rnd(4), come = !(live && k === 1) && coin(), D = come ? ["来(く)る", 3] : ["行(い)く", 1], id = live ? "motte.vivant" : "motte.objet";
+  const te1 = live ? "連(つ)れて" : "持(も)って", i = live ? (come ? "amener" : "emmener") : come ? "apporter" : "emporter", v = o => `{${te1}${verb(...D, o)}|${te1}${D[0]}}`;
+  const X = pick(live ? [["弟(おとうと)", "mon petit frère"], ["妹(いもうと)", "ma petite sœur"], ["子供(こども)", "les enfants"], ["犬(いぬ)", "le chien"], ["友達(ともだち)", "un ami"], ["彼女(かのじょ)", "ma copine"]]
+    : [["傘(かさ)", "un parapluie"], ["お弁当(べんとう)", "un bento"], ["カメラ", "l'appareil photo"], ["飲(の)み物(もの)", "des boissons"], ["お菓子(かし)", "des gâteaux"], ["地図(ちず)", "un plan"], ["パソコン", "l'ordinateur"], ["上着(うわぎ)", "une veste"]]);
+  const L = pick(come ? [["パーティー", "à la fête"], ["ここ", "ici"], ["家(いえ)", "chez moi"]] : [["海(うみ)", "à la mer"], ["公園(こうえん)", "au parc"], ["山(やま)", "à la montagne"], ["友達(ともだち)の家(いえ)", "chez un ami"], ...(live ? [["病院(びょういん)", "à l'hôpital"], ["京都(きょうと)", "à Kyoto"]] : [["学校(がっこう)", "à l'école"], ["会社(かいしゃ)", "au bureau"]])].filter(l => X[1] !== "un ami" || l[1] !== "chez un ami"));
+  const a = { inf: i, o: X[1] };
+  if (k === 0) { const T = pick(TIME.fut.slice(0, 2)); return come ? Q(`${T[0]}、${L[0]}[に/へ]${X[0]}[を]${te1}来(き)てください`, `${T[1]}, ${i === "apporter" ? "apportez" : "amenez"} ${X[1].replace("mon petit", "votre petit").replace(/\bma /, "votre ")} ${L[1]}, s'il vous plaît.`, [id, "te.kudasai", "ni.aller"], true)
+    : Q(`${L[0]}[に/へ]${X[0]}[を]${te1}行(い)ってもいい${pol ? "ですか" : ""}？`, `je peux ${i} ${X[1]} ${L[1]} ?`, [id, "te.moii", "ni.aller"], pol); }
+  if (k === 1 && !live) { const r = pick([["雨(あめ)が降(ふ)っている", "il pleut", "傘(かさ)", "un parapluie"], ["外(そと)は寒(さむ)い", "il fait froid dehors", "上着(うわぎ)", "une veste"], ["道(みち)が分(わ)からない", "je ne connais pas le chemin", "地図(ちず)", "un plan"]]); return Q(`${r[0]}から、${r[2]}[を]{${te1}${verb("行(い)く", 1, { pol })}|${te1}行(い)く}`, `${r[1]}, alors j'emporte ${r[3]}.`, [id, "to.raison", "wo.objet"], pol); }
+  if (k === 1) { const p = pick([["動物園(どうぶつえん)", "au zoo"], ["新(あたら)しいレストラン", "au nouveau restaurant"], ["有名(ゆうめい)なお寺(てら)", "dans un temple célèbre"]]); return Q(`${X[0]}[を]${p[0]}[に/へ]${te1}{行(い)きたい${pol ? "です" : ""}|行(い)く}`, `je veux ${i} ${X[1]} ${p[1]}.`, [id, "tai.tai", "ni.aller", p[0].includes("新") || p[0].includes("有") ? "adj.nom" : null], pol); }
+  const w = come ? pick(MEN) : coin(.4) ? pick(PEOPLE) : null, T = pick(TIME[t]), neg = coin(.25), M = w ? { ...a, o: X[1].replace(/^mon /, "son ").replace(/^ma /, "sa ") } : a;
+  return Q(`${w ? w[0] + "は" : ""}${T[0]}${L[0]}[に/へ]${X[0]}[を]${v({ past, neg, pol })}`, `${T[1]}, ${fr(M, w ? "il" : "je", t, neg, { name: w && w[1] })} ${L[1]}.`, [id, "ni.aller", "wo.objet", T[0].includes("[") && "ni.heure", w && "waga.theme"], pol,
+    { alts: [`${w ? w[0] + "は" : ""}${T[0]}${X[0]}を${L[0]}[に/へ]${te1}${verb(...D, { past, neg, pol })}`] });
+}
+function koto(no) {
+  const pol = coin(), a = pick(tag("exp")), w = coin(.4) ? pick(PEOPLE) : null, k = rnd(4), id = no ? "exp.jamais" : "exp.deja", S = w ? w[0] + "は" : "", T = a => `{${ta(a.v, a.g)}|${a.v}}`, x = w ? { name: w[1], fem: w[2] } : {}, s = w ? "il" : "je";
+  const deja = (a, s, x) => fr(a, s, "past", false, x).replace(/(^|[ '])(ai|as|a|avez|suis|es|est|êtes) /, "$1$2 déjà "), jamais = (a, s, x) => fr(a, s, "past", true, x).replace(" pas", " jamais"), aru = o => `{${verb("ある", 1, o)}|ある}`;
+  if (k === 0) { const b = pick(tag("exp").filter(b => b.v !== a.v || b.n !== a.n)); return Q(`${S}${obj(a)}${T(a)}こと[は]${aru({ pol })}が、${obj(b)}${T(b)}こと[は]${aru({ neg: true, pol })}`, `${deja(a, s, x)}, mais ${jamais(b, s, w ? { name: w[2] ? "elle" : "il", fem: w[2] } : {})}.`, ["exp.deja", "exp.jamais", "waga.oppose", pt(a), w && "waga.theme"], pol, { alts: [`${S}${obj(a)}${ta(a.v, a.g)}ことが${verb("ある", 1, { pol })}が、${obj(b)}${ta(b.v, b.g)}ことが${verb("ある", 1, { neg: true, pol })}`] }); }
+  if (k === 1 && !no) return Q(`${obj(a)}${T(a)}こと[が]${aru({ pol })}${pol ? "か？" : "？"}`, `${deja(a, pol ? "vous" : "tu")} ?`, [id, "question.forme", pt(a)], pol, { alts: [`${obj(a)}${ta(a.v, a.g)}こと${verb("ある", 1, { pol })}${pol ? "か" : ""}`] });
+  if (k === 1) return Q(`${obj(a)}${T(a)}こと[が]${pol ? "ありません" : "ない"}から、${adjI(rad(a) + "たい", { pol })}`, `${jamais(a, "je")}, alors j'aimerais bien ! (même verbe + たい)`, [id, "to.raison", "tai.tai", pt(a)], pol);
+  if (no) return Q(`${S}${coin() ? "一度(いちど)[も]" : "まだ"}${obj(a)}${T(a)}こと[が]${aru({ neg: true, pol })}`, `${jamais(a, s, x)}.`, [id, pt(a), w && "waga.theme"], pol, { alts: ["", "まだ", "一度(いちど)も"].map(m => `${S}${m}${obj(a)}${ta(a.v, a.g)}ことが${verb("ある", 1, { neg: true, pol })}`) });
+  const y = pick([["子供(こども)の時(とき)", "quand j'étais enfant", "quand il était enfant", "quand elle était enfant"], ["前(まえ)[に]", "avant", "avant", "avant"]]), c = has(a, "solo") ? null : pick([...WITH.slice(0, 2), null]);
+  return Q(`${S}${y[0]}${c ? c[0] : ""}${obj(a)}${T(a)}こと[が]${aru({ pol })}`, `${deja(a, s, x)}${c ? " " + its(c[1], w) : ""} ${y[w ? (w[2] ? 3 : 2) : 1]}.`, [id, pt(a), c && c[2], w && "waga.theme"], pol, { alts: [`${S}${y[0]}、${c ? c[0] : ""}${obj(a)}${ta(a.v, a.g)}ことが${verb("ある", 1, { pol })}`] });
+}
+function relat(kind) {
+  const pol = coin(), ou = kind === "ou", w = kind === "sujet" ? pick(PEOPLE) : coin(.25) ? pick(PEOPLE) : null, n = pickN(n => kind === "sujet" || n.v.some(v => !!v[3] === ou)), r = rel(n, { who: w, neg: coin(.12), past: coin(.88), kind: kind === "sujet" ? null : kind }), k = /v(ai|a)s? /.test(r.fr) ? rnd(3) : rnd(6), x = { alts: [] };
+  const both = f => [r.jp, r.alt].filter(Boolean).map(f);
+  if (k === 0) { const a = pick(n.a), o = { past: coin(.4) && !/va|vais/.test(r.fr), neg: coin(.25), pol }; return Q(`${r.jp}は${adj(a, o)}`, `${etre(r.fr, o)} ${a[n.g]}.`, [...r.tags, "adj.conj"], pol, { alts: both(j => `${j}は${adj(a, o)}`) }); }
+  if (k === 1) { const D = n.L ? ["ここ", "ici"] : pick([["これ", "ça (ici)"], ["それ", "ça (près de toi)"], ["あれ", "ça (là-bas)"]]), neg = coin(.25); return Q(`${D[0]}は${da(r.jp, { neg, pol })}`, `${D[1]}, ${neg ? "ce n'est pas" : "c'est"} ${r.fr}.`, [...r.tags, "kosoado.distance", "desu.conj"], pol, { alts: both(j => `${D[0]}は${da(j, { neg, pol })}`) }); }
+  if (k === 2) { const e = n.L ? `どこ${pol ? "ですか" : ""}？` : /試験|歌|映画|番組|料理/.test(n.jp) ? `どれ${pol ? "ですか" : ""}？` : `どこ[に]${pol ? "ありますか" : "ある"}？`, q = /どれ/.test(e) ? `lequel est`.replace("lequel", n.g === "f" ? "laquelle" : "lequel") : "où est"; return Q(`${r.jp}は${e}`, q === "où est" ? `où est ${r.fr} ?` : `${r.fr}, c'est ${q.slice(0, -4)} ?`, [...r.tags, "question.mots", !n.L && q === "où est" && "iruaru.ilya"], pol, { alts: both(j => `${j}は${e}`) }); }
+  if (k === 3) { const p = pick(PEOPLE), a = pick(n.a); return Q(`${p[0]}は、${r.jp}は${adj(a, {})}[と]言(い)って${pol ? "いました" : "いた"}`, `selon ${p[1]}, ${etre(r.fr, {})} ${a[n.g]}. (${p[2] ? "elle" : "il"} l'a dit)`, [...r.tags, "citer.iu"], pol, { alts: both(j => `${p[0]}は${j}は${adj(a, {})}と言(い)って${pol ? "いました" : "いた"}`) }); }
+  if (k === 4 && n.L) { const ph = pick([["この写真(しゃしん)は", "cette photo, c'est "]]); return Q(`${ph[0]}${r.jp}[の]${da("写真(しゃしん)", { pol })}`.replace("この写真(しゃしん)は", "これは"), `ça, c'est une photo ${("de " + r.fr).replace("de le ", "du ").replace("de les ", "des ")}.`, [...r.tags, "no.de", "kosoado.distance"], pol, { alts: both(j => `これは${j}の${da("写真(しゃしん)", { pol })}`) }); }
+  const neg = coin(.3); return Q(`${r.jp}[が]${da("好(す)き", { neg, pol })}`, `${neg ? "je n'aime pas" : "j'aime"} ${r.fr}.`, [...r.tags, "waga.gout"], pol, { alts: both(j => `${j}が${da("好(す)き", { neg, pol })}`) });
 }
 
-/* n questions, dont exactement prod % de production, notions tirées au hasard dans ids, sans répétition récente */
+/* ───────── Vocabulaire : retrouvé tout seul dans la phrase grâce à data/mots.js ───────── */
+const LEX = new Map(), KANA = [];
+for (const [i, l] of MOTS.trim().split("\n").entries()) {
+  const [forms, f] = l.split(" | "), [hide, w] = forms[0] === "!" ? [1, forms.slice(1)] : [0, forms], v = w.split(","), e = { jp: v[0], fr: f, hide, i };
+  for (const x of v) { const m = x.match(/^お?(([一-龯々0-9]+)\([ぁ-んー]+\).*)$/); if (m) LEX.set(m[2], [...(LEX.get(m[2]) || []), { x: m[1], e }]); else KANA.push({ x, e }); }
+}
+KANA.sort((a, b) => b.x.length - a.x.length);
+/* Longueur du morceau de texte qui correspond au mot x, même conjugué (0 = ce n'est pas lui) */
+const NEXT = END.split("").map((e, i) => [e, ROW.a[i] + ROW.i[i] + ROW.o[i] + e + TA[i][0] + "えけげせてねべめれ"[i]]);
+function fits(x, text) {
+  if (text.startsWith(x)) return x.length;
+  const suru = x.endsWith("する"), stem = x.slice(0, suru ? -2 : -1), next = text[stem.length] || "";
+  if (!text.startsWith(stem) || !/[ぁ-ん]/.test(x.at(-1))) return 0;
+  const ok = suru ? "しす" : x.at(-1) === "い" ? "くかけ" : (x.at(-1) === "る" ? "ないてたまよばにれ" : /(行\(い\)|てい)く$/.test(x) ? "っ" : "") + (NEXT.find(n => n[0] === x.at(-1)) || ["", ""])[1];
+  return next && ok.includes(next) ? stem.length + .5 : 0;
+}
+function voc(jp) {
+  const s = plain(jp), found = [], missing = [];
+  let rest = "", i = 0;
+  for (; i < s.length;) {
+    const m = s.slice(i).match(/^([一-龯々0-9]+)\([ぁ-んー]+\)/);
+    if (!m) { rest += s[i++]; continue; }
+    const c = (LEX.get(m[1]) || []).map(c => ({ ...c, n: fits(c.x, s.slice(i)) })).filter(c => c.n).sort((a, b) => b.n - a.n)[0];
+    if (c) found.push([i, c.e]); else if (!/^[一二三四五六七八九十0-9]|^何/.test(m[1])) missing.push(m[0]);
+    i += Math.max(m[0].length, c ? Math.floor(c.n) : 0); rest += "＿";
+  }
+  for (const k of KANA) { let j; while ((j = rest.indexOf(k.x)) >= 0) { found.push([s.indexOf(k.x), k.e]); rest = rest.slice(0, j) + "＿" + rest.slice(j + k.x.length); } }
+  const words = [...new Map(found.sort((a, b) => a[0] - b[0]).map(([, e]) => [e.i, e])).values()].filter(e => !e.hide).map(e => [e.jp, e.fr]);
+  return { words, missing, rest };
+}
+
+/* ───────── Questions ───────── */
+const BANK = PHRASES.trim().split("\n").filter(l => l && l[0] !== "#").map(l => { const [t, jp, f] = l.split(" | "); return { tags: t.trim().split(" "), jp, fr: f, pol: /(です|ます|ません|ました|でした|ください|ましょう|でしょう)(か|ね|よ)*[。！？]*$/.test(plain(jp)), bank: true }; });
+const byPoint = {}; for (const b of BANK) for (const t of b.tags) (byPoint[t] ||= []).push(b);
+const HOLE = /\[([^\]]+)\]|\{([^|}]+)\|([^}]+)\}/g;
+
+/* Phrase à trous : 2 à 4 morceaux cachés (particules, verbes) */
+function holes(jp) {
+  const all = [...jp.matchAll(HOLE)].map(m => ({ at: m.index, len: m[0].length, ok: m[1] ? m[1].split("/") : [m[2]], dict: m[3] || "" })).filter(h => h.ok[0] !== h.dict); // forme du dictionnaire : la réponse serait écrite dans le trou
+  if (all.length < 2) return null;
+  const keep = all.map(h => [h, Math.random()]).sort((a, b) => a[1] - b[1]).slice(0, 4).map(x => x[0]).sort((a, b) => a.at - b.at), out = []; let p = 0;
+  for (const h of keep) { out.push(jp.slice(p, h.at), h); p = h.at + h.len; }
+  return [...out, jp.slice(p)];
+}
+function ask(it, id, mode) {
+  const parts = mode === "prod" && coin(kana(it.jp).length > 32 ? .55 : .3) ? holes(it.jp) : null;
+  return { id, tags: it.tags, mode, kind: parts ? "trou" : mode === "prod" ? "trad" : "comp", jp: it.jp, fr: it.fr, parts, ok: [it.jp, ...(it.alts || [])], reg: it.reg || (it.pol ? "poli" : "neutre"), note: it.note || "", voc: voc(it.jp).words };
+}
+/* Une phrase pour un point donné : dans la banque ou fabriquée */
+const TWICE = /(先生|田中|母|兄|姉|弟|妹|家族)\(.*\1\(/; // la même personne deux fois : on retire au sort
 const seen = [];
-function series(ids, n, prod) {
+function sentence(id, bank = coin(.45)) {
+  const b = bank && (byPoint[id] || []).filter(b => !seen.includes(b.jp));
+  if (b && b.length) return pick(b);
+  let it; for (let i = 0; i < 20; i++) { it = R[id](); it.tags = uniq([id, ...it.tags]); if (!seen.includes(it.jp) && !TWICE.test(it.jp)) break; }
+  return it;
+}
+/* n questions, dont exactement prod % de production. points = points choisis ; weight(point) = plus il est grand, plus le point revient. */
+function series(points, n, prod, weight = () => 1) {
   const np = Math.round(n * prod / 100), modes = Array.from({ length: n }, (_, i) => i < np ? "prod" : "comp");
   for (let i = n - 1; i > 0; i--) { const j = rnd(i + 1); [modes[i], modes[j]] = [modes[j], modes[i]]; }
+  const w = points.map(weight), sum = w.reduce((a, b) => a + b, 0), all = points.length === Object.keys(R).length, last = [];
+  const draw = () => { let r = Math.random() * sum, i = 0; while (i < w.length - 1 && (r -= w[i]) > 0) i++; return points[i]; };
   return modes.map(m => {
-    let q, tries = 0;
-    do q = make(pick(ids), m); while (seen.includes(q.q + q.a) && ++tries < 30);
-    seen.push(q.q + q.a); if (seen.length > 300) seen.shift();
-    return q;
+    let id = draw(); for (let i = 0; i < 5 && last.includes(id); i++) id = draw();
+    last.push(id); if (last.length > Math.min(6, points.length / 2)) last.shift();
+    // Notions choisies : parmi trois phrases, on garde celle qui sort le moins de la sélection
+    const c = Array.from({ length: all ? 1 : 3 }, () => sentence(id)), off = q => q.tags.filter(t => !points.includes(t)).length, it = c.sort((a, b) => off(a) - off(b))[0];
+    seen.push(it.jp); if (seen.length > 400) seen.shift();
+    return ask(it, id, m);
   });
 }
 
-globalThis.EXOS = { ids: Object.keys(G), series, make, same, ruby, kanji, kana, verb, te, vol, adj, ADJ, plain };
+globalThis.EXOS = { points: Object.keys(R), series, sentence, ask, voc, holes, seen, BANK, same, ruby, kanji, kana, plain, verb, te, vol, adj, ADJ };
 })();
