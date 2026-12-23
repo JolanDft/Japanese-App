@@ -7,8 +7,8 @@ const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 
 /* ───── Réglages ───── */
 const ALL = FICHES.map(f => f.id), GROUPS = [...new Set(FICHES.map(f => f.g))];
-const cfg = { ids: ALL, n: 20, prod: 50, ...load("exos", {}) };
-cfg.ids = cfg.ids.filter(id => ALL.includes(id));
+const cfg = { off: [], n: 20, prod: 50, ...load("exos", {}) }; // off = notions décochées : une nouvelle notion est cochée d'office
+const chosen = () => ALL.filter(id => !cfg.off.includes(id));
 let run = null;
 
 const setFuri = on => { document.body.classList.toggle("no-furi", !on); $("#furi").setAttribute("aria-pressed", on); save("furi", on); };
@@ -36,7 +36,7 @@ function showSetup() {
     <fieldset><legend>Sur quoi ?</legend>
       <div class="row"><button type="button" data-all="1">Tout</button><button type="button" data-all="">Rien</button><span id="count"></span></div>
       ${GROUPS.map(g => `<h3>${g}</h3><div class="chips">${FICHES.filter(f => f.g === g).map(f =>
-        `<label class="chip"><input type="checkbox" name="id" value="${f.id}" ${cfg.ids.includes(f.id) ? "checked" : ""}><span lang="ja">${f.t}</span></label>`).join("")}</div>`).join("")}
+        `<label class="chip"><input type="checkbox" name="id" value="${f.id}" ${cfg.off.includes(f.id) ? "" : "checked"}><span lang="ja">${f.t}</span></label>`).join("")}</div>`).join("")}
     </fieldset>
     <fieldset><legend>Combien de questions ?</legend>
       <div class="chips">${[10, 20, 50, 100, 0].map(n => `<label class="chip"><input type="radio" name="n" value="${n}" ${cfg.n === n ? "checked" : ""}><span>${n || "Sans fin"}</span></label>`).join("")}</div>
@@ -48,17 +48,17 @@ function showSetup() {
     <button class="main">Commencer</button></form>`;
   const form = $("#setup"), sync = () => {
     const d = new FormData(form);
-    cfg.ids = d.getAll("id"); cfg.n = +d.get("n"); cfg.prod = +d.get("prod");
+    const ids = d.getAll("id"); cfg.off = ALL.filter(id => !ids.includes(id)); cfg.n = +d.get("n"); cfg.prod = +d.get("prod");
     const n = cfg.n || 100, p = n * cfg.prod / 100, x = cfg.n ? "" : " %";
-    $("#count").textContent = `${cfg.ids.length} sur ${ALL.length}`;
+    $("#count").textContent = `${ids.length} sur ${ALL.length}`;
     $("#mix").innerHTML = `<span><b>${p}${x}</b> production<small>français → japonais</small></span><span><b>${n - p}${x}</b> compréhension<small>japonais → français</small></span>`;
     form.elements.prod.setAttribute("aria-valuetext", `${cfg.prod} % de production`);
-    $(".main").disabled = !cfg.ids.length;
+    $(".main").disabled = !ids.length;
     save("exos", cfg);
   };
   form.oninput = sync;
   form.onclick = e => { const b = e.target.closest("[data-all]"); if (b) { form.querySelectorAll("[name=id]").forEach(c => c.checked = !!b.dataset.all); sync(); } };
-  form.onsubmit = e => { e.preventDefault(); start(cfg.ids); };
+  form.onsubmit = e => { e.preventDefault(); start(chosen()); };
   sync();
 }
 
