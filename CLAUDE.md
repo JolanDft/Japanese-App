@@ -6,18 +6,18 @@ L'utilisateur suit le Bootcamp N5 puis N4 d'Obi Senpai. **Toujours lui répondre
 ## L'app
 
 - En ligne : https://jolandft.github.io/Japanese-App/ (GitHub Pages, branche `main`, sans build). Pousser sur `main` = mettre en ligne, compter environ une minute.
-- Tout le contenu est dans `data/cours.js` (format des cartes : voir README). `app.js` = affichage, `style.css` = style.
-- **À chaque modification**, changer le numéro `?v=AAAAMMJJHHMM` des trois fichiers dans `index.html`, sinon le téléphone garde l'ancienne version.
-- Vérifier avant de pousser : `node --check app.js`, puis ouvrir la page en local (`python -m http.server`) en largeur ordinateur et téléphone.
+- Refaite de zéro le 23/12/2026, à sa demande. Deux pages : **Fiches** (`data/fiches.js`) et **Exercices** (`data/exos.js`, un générateur par notion). `app.js` = affichage, `style.css` = style.
+- Une notion = une fiche + un générateur, avec le même `id`. Ajouter une notion = ajouter les deux.
+- **À chaque modification**, changer le numéro `?v=AAAAMMJJHHMM` des quatre fichiers dans `index.html`, sinon le téléphone garde l'ancienne version.
+- Vérifier avant de pousser : `node tests/exos.test.js`, puis ouvrir la page en local (`python -m http.server`) en largeur ordinateur et téléphone.
 
 Choix de l'utilisateur, à respecter :
 
-- Rangement par sujet, jamais par section. Une notion = un seul chapitre (formation + usages). Peu de choses à cliquer.
-- Ne pas répéter un tableau déjà donné ailleurs : écrire « se conjugue comme 食べる ».
-- Fiches courtes : règle, tableau, exemples, piège. Pas de longs textes.
-- Aucun tableau à faire défiler sur le côté, même sur téléphone.
-- Les chapitres se déplient sur place : pas de page séparée ni de retour en arrière.
-- Section et leçon d'Obi en petit sur chaque chapitre (champ `src`).
+- But des exercices : **faire du volume**. Il choisit les notions (tout ou ciblé), le nombre de questions et la proportion production / compréhension.
+- Fiches hyper simplifiées : sens, comment l'appliquer, exemples, piège. Pas de longs textes.
+- Pas de fiches de vocabulaire. Le vocabulaire utile est donné avec chaque question.
+- Rangement par sujet, jamais par section. Une notion = une seule fiche. Section et leçon d'Obi en petit (champ `src`).
+- Aucun tableau à faire défiler sur le côté, même sur téléphone. Les fiches se déplient sur place.
 - Retirés à sa demande, ne pas remettre : écriture / kanji / prononciation, niveaux de difficulté, légende de l'accueil.
 
 ## Les tests
@@ -32,7 +32,7 @@ Déroulé : test de section → correction → test d'élimination sur les seuls
 
 Format de correction, **obligatoire** : reprendre chaque question dans l'ordre, avec sa réponse. Juste → seulement ✅. Faux → ❌, la bonne réponse, et une explication courte. Répondre aux questions qu'il glisse dans ses réponses.
 
-Après chaque test, dans `data/cours.js` : mettre à jour `mistakes` (augmenter `count` si l'erreur existe, sinon l'ajouter avec le chapitre lié `ch`). C'est la liste de référence de ses erreurs. Puis mettre à jour l'avancement ci-dessous.
+Après chaque test, mettre à jour `tests/erreurs.md` (augmenter le nombre si l'erreur existe, sinon l'ajouter). C'est la liste de référence de ses erreurs. Si l'erreur est nouvelle, l'ajouter au piège de la fiche. Puis mettre à jour l'avancement ci-dessous.
 
 ## Avancement
 

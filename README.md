@@ -1,34 +1,10 @@
-# 日本語 — Carnet de cours
+# 日本語 — Fiches et exercices
 
-Fiches de révision du Bootcamp N5 d'Obi Senpai, étoffées : courtes, ordonnées et filtrables.
+Révision de la grammaire du Bootcamp N5 d'Obi Senpai. Site statique, sans build, servi par GitHub Pages.
 
-## Fonctionnalités
+- **Fiches** (`data/fiches.js`) : sens, comment l'appliquer, exemples, piège.
+- **Exercices** (`data/exos.js`) : questions fabriquées au hasard, en production (français → japonais) et en compréhension (japonais → français). On choisit les notions, le nombre de questions et la proportion.
 
-- 4 onglets : La phrase, Particules, Verbes et adjectifs, Vocabulaire
-- Une notion = un seul chapitre (formation + usages), chapitres dépliables sur place
-- Recherche plein texte (japonais ou français)
-- 👁 Mode révision : traductions floutées, un clic pour révéler
-- ⚠️ Mes erreurs fréquentes, tirées des tests
-- Thème clair / sombre, adapté au mobile
+Notation du japonais dans les données : `漢字(かんじ)` donne la lecture ; `[を]` marque une particule qui peut être cachée.
 
-## Modifier le contenu
-
-Tout le contenu est dans `data/cours.js` : thèmes → chapitres → cartes.
-
-Chapitre : `{ id, title, summary, src: "L17 · L18", cards }`
-
-Carte :
-
-```js
-{ title: "Titre", blocks: [
-  { type: "p", text: "Texte court" },
-  { type: "rule", text: "Formule encadrée" },
-  { type: "table", head: ["A", "B"], rows: [["…", "…"]] },
-  { type: "ex", items: [["日本語", "traduction"]] },
-  { type: "trap", text: "Piège" },
-  { type: "tip", text: "Astuce" }
-]}
-```
-
-
-Site statique, sans build : il est servi tel quel par GitHub Pages.
+Vérifier : `node tests/exos.test.js`
