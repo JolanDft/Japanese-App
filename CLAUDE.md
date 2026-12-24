@@ -10,7 +10,7 @@ L'utilisateur suit le Bootcamp N5 puis N4 d'Obi Senpai. **Toujours lui répondre
 - `data/fiches.js` : 28 fiches en 6 types (`TYPES`). Chaque fiche a des cas ; un cas = un **point** (`te.iru`), l'unité suivie partout (`POINTS`).
 - `data/exos.js` : une recette par point (`R["te.iru"]`), qui fabrique des phrases. `data/phrases.js` : banque écrite à la main (points | japonais | français). `data/mots.js` : lexique, d'où sort le vocabulaire affiché.
 - Ajouter une notion = la fiche avec ses cas + une recette par cas + quelques phrases dans la banque + les mots nouveaux dans le lexique. Le test signale tout ce qui manque.
-- **À chaque modification**, changer le numéro `?v=AAAAMMJJHHMM` de tous les fichiers dans `index.html`, sinon le téléphone garde l'ancienne version.
+- **À chaque modification**, changer le numéro `?v=AAAAMMJJHHMM` de tous les fichiers dans `index.html`, sinon le téléphone garde l'ancienne version. C'est la date et l'heure UTC (`date -u +%Y%m%d%H%M`) : l'app l'affiche en bas de page et se recharge seule quand un numéro plus récent est en ligne. Lui donner ce numéro après chaque mise en ligne.
 - Vérifier avant de pousser : `node tests/exos.test.js`, puis ouvrir la page en local (`python -m http.server`) en largeur ordinateur et téléphone.
 
 Choix de l'utilisateur, à respecter :

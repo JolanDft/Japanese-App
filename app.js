@@ -253,3 +253,21 @@ view.addEventListener("click", e => {
 });
 addEventListener("hashchange", () => { show(opening); opening = ""; });
 show();
+
+/* ───── Version : la date de mise en ligne (UTC), lue dans le ?v= de ce fichier ───── */
+const VERSION = document.currentScript.src.split("v=")[1], update = $("#update");
+$("#version").textContent = "Version du " + new Date(VERSION.replace(/(....)(..)(..)(..)(..)/, "$1-$2-$3T$4:$5Z")).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+/* Le navigateur garde la page 10 minutes : "reload" va chercher la vraie et remplace celle qu'il avait gardée */
+async function checkVersion(asked) {
+  let last;
+  try { last = (await (await fetch(location.pathname + location.search, { cache: "reload" })).text()).match(/app\.js\?v=(\d+)/)[1]; }
+  catch { if (asked) update.textContent = "Pas de connexion, réessayer"; return; }
+  if (last <= VERSION) { update.textContent = "À jour ✓"; return; }
+  update.textContent = "Mettre à jour";
+  // Jamais pendant une série, et une seule fois tout seul par version, pour ne pas recharger en boucle
+  let tried = true; try { tried = sessionStorage.getItem("maj") === last; sessionStorage.setItem("maj", last); } catch { /* stockage bloqué : le bouton suffit */ }
+  if (asked || !run && !tried) location.reload();
+}
+update.onclick = () => { update.textContent = "Vérification…"; checkVersion(true); };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkVersion(); });
+checkVersion();
