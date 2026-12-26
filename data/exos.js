@@ -1003,5 +1003,5 @@ function exam(plan, weight) {
   });
 }
 
-globalThis.EXOS = { points: Object.keys(R), series, exam, sentence, ask, voc, holes, seen, BANK, same, ruby, kanji, kana, plain, verb, te, vol, adj, ADJ };
+globalThis.EXOS = { points: Object.keys(R), series, exam, sentence, ask, voc, holes, seen, BANK, same, norm, F, ruby, kanji, kana, plain, verb, te, vol, adj, ADJ };
 })();

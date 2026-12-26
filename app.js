@@ -188,35 +188,58 @@ function showQuestion() {
   view.innerHTML = `
     <div class="bar"><button type="button" id="stop">${run.test ? "Pause" : "Arrêter"}</button>${run.endless ? "<span></span>" : `<progress max="${run.list.length}" value="${run.i}" aria-label="Avancement"></progress>`}<span>${run.i + 1}${total}</span></div>
     <form id="q">
-      <p class="inst"><b>${inst}</b>${q.kind === "trad" ? `<span>${q.reg}</span>` : ""}</p>
+      <p class="inst" tabindex="-1"><b>${inst}</b>${q.kind === "trad" ? `<span>${q.reg}</span>` : ""}</p>
       ${q.kind === "comp" ? `<p class="ask sel">${jp(q.jp)}</p>` : q.kind === "trad" ? `<p class="ask sel">${esc(q.fr)}</p>` : `<p class="ask gaps sel">${gaps}</p><p class="tr sel">${esc(q.fr)}</p>`}
       ${q.voc.length ? `<details class="voc" ${q.mode === "prod" ? "open" : ""}><summary>Vocabulaire</summary><ul class="sel">${q.voc.map(([a, b]) => `<li>${jp(a)} <small>${b}</small></li>`).join("")}</ul></details>` : ""}
-      ${q.kind === "trad" ? `<textarea id="typed" rows="2" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Ta réponse" placeholder="${run.test ? "Écris ta réponse" : "Écris ta réponse, ou dis-la dans ta tête"}"></textarea>` : ""}
-      <div class="go"><button class="main">${q.mode === "prod" ? "Vérifier" : "Voir la réponse"}</button></div>
+      ${q.kind === "trou" ? "" : `<textarea id="typed" rows="2" lang="${q.kind === "comp" ? "fr" : "ja"}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Ta réponse" placeholder="${q.kind === "comp" ? "Écris ta traduction, ou dis-la dans ta tête" : run.test ? "Écris ta réponse" : "Écris ta réponse, ou dis-la dans ta tête"}"></textarea>`}
+      <div class="go"><button class="main"></button></div>
     </form><div id="out" aria-live="polite"></div>`;
   $("#stop").onclick = run.test ? () => { run = null; go("jour"); } : showEnd;
   const fields = $$("#typed, .gap"), form = $("#q");
   // Entrée valide aussi une conversion du clavier japonais : ne rien envoyer dans ce cas
   form.onkeydown = e => { if (e.key !== "Enter" || e.target.tagName === "BUTTON" || e.target.tagName === "SUMMARY") return; const c = e.isComposing || e.keyCode === 229; e.preventDefault(); if (c) return; const next = fields[fields.indexOf(e.target) + 1]; next ? next.focus() : form.requestSubmit(); };
   form.onsubmit = e => { e.preventDefault(); if (!run.done) showAnswer(q, fields); };
-  run.done = false; scrollTo(0, 0); (fields[0] || $(".go .main")).focus({ preventScroll: true });
+  // Le bouton dit ce qui va se passer : rien d'écrit au test = compté raté
+  const label = () => $("#q .main").textContent = fields.some(f => f.value.trim()) ? "Vérifier" : run.test && q.mode === "prod" ? "Je ne sais pas" : "Voir la réponse";
+  form.oninput = label; label();
+  // Au doigt, le clavier ne s'ouvre pas tout seul : on lit la phrase d'abord
+  run.done = false; scrollTo(0, 0); (matchMedia("(pointer: fine)").matches ? fields[0] : $("#q .inst")).focus({ preventScroll: true });
 }
+/* Clavier ouvert : la phrase reste visible, avec la case et le bouton si la place le permet. L'iPhone fait défiler la page tout seul, on la recale. */
+const seen = visualViewport;
+function frame() {
+  const kb = Math.max(0, innerHeight - seen.height), f = document.activeElement, open = kb > 150 && !!f?.matches("#typed, .gap") && !f.readOnly;
+  document.body.classList.toggle("kb", open); document.body.style.setProperty("--kb", open ? `${kb}px` : "0px"); if (!open) return;
+  const y = (el, side) => el.getBoundingClientRect()[side] + scrollY, ask = y($("#q .ask"), "top") - 8, under = el => Math.max(0, y(el, "bottom") + 8 - seen.height), all = under($("#q .main"));
+  scrollTo(0, all <= ask ? all : Math.max(ask, under(f)));
+}
+seen.addEventListener("resize", frame);
+view.addEventListener("focusin", e => { if (e.target.matches("#typed, .gap")) setTimeout(frame, 350); });
+view.addEventListener("focusout", () => setTimeout(frame, 50));
+
+/* Question toute prête pour Claude, quand l'app ne suffit pas */
+const askClaude = (q, mine) => `https://claude.ai/new?q=${encodeURIComponent(`J'apprends le japonais (grammaire N5). ${q.mode === "prod" ? `Je devais traduire en japonais (${q.reg}) : « ${q.fr} »\nRéponse modèle : ${kanji(q.jp)}` : `Je devais traduire en français : « ${kanji(q.jp)} »\nRéponse modèle : ${q.fr}`}\nMa réponse : ${mine}\nMa réponse est-elle juste ? Explique mes erreurs simplement, en français.`)}`;
 function showAnswer(q, fields) {
   run.done = true; fields.forEach(f => { f.readOnly = true; f.blur(); });
   const typed = fields.some(f => f.value.trim()), skipped = run.test && q.mode === "prod" && !typed; // au test, une rédaction laissée vide est ratée
+  const mine = q.kind === "trou" ? q.parts.map((p, i) => typeof p === "string" ? kanji(p) : fields.find(f => +f.dataset.i === i).value.trim() || "…").join("") : fields[0].value.trim();
+  const verdict = !typed ? null : q.kind === "trad" ? JUGE.ja(mine, q) : q.kind === "comp" ? JUGE.fr(mine, q) : JUGE.trou(fields.map(f => [+f.dataset.i, f.value]), q), v = verdict?.v;
   if (q.kind === "trou" && typed) fields.forEach(f => f.classList.add(same(f.value, q.parts[f.dataset.i].ok) ? "yes" : "no"));
-  const right = q.kind === "trad" ? typed && same(fields[0].value, q.ok) : q.kind === "trou" && typed && fields.every(f => f.classList.contains("yes"));
+  const right = v === "ok", exact = q.kind !== "trad" || same(mine, q.ok);
   $("#q .go").remove(); $("#q .voc")?.removeAttribute("open");
   const points = q.tags.map(t => POINTS[t] && t).filter(Boolean);
-  $("#out").innerHTML = `<div class="answer ${right ? "ok" : ""}">
-      <p class="inst"><b>${right ? "Juste !" : "Réponse"}</b></p>
+  const list = points.map(t => { const p = POINTS[t]; return `<details class="point ${p.f.g}"><summary><span><b>${jp(p.t)}</b><small>${jp(p.r || p.f.sens)}</small></span></summary><div class="body">${useCase(p.f.cas.find(c => c.k === p.k))}</div></details>`; }).join("");
+  $("#out").innerHTML = `<div class="answer ${{ ok: "ok", no: "ko" }[v] || ""}">
+      <p class="inst"><b>${{ ok: "Juste !", no: "Pas tout à fait", "?": "À vérifier" }[v] || "Réponse"}</b></p>
+      ${typed && !right ? `<p class="mine sel"><small>Ta réponse</small><span ${q.mode === "prod" ? `lang="ja"` : ""}>${esc(mine)}</span></p>
+      <ul class="notes sel">${verdict.notes.map(n => `<li>${n.bad ? `<span class="no" lang="ja">${esc(n.bad)}</span>` : ""}${n.good ? `<span class="${n.bad || q.mode === "prod" ? "yes" : "lack"}" ${q.mode === "prod" ? `lang="ja"` : ""}>${esc(n.good)}</span>` : ""}<small>${jp(esc(n.why))}</small></li>`).join("")}</ul><small>Réponse modèle</small>` : ""}
       <p class="ask sel">${q.kind === "comp" ? esc(q.fr) : jp(q.jp)}</p>
+      ${right && !exact ? `<p class="hint">Tu l'as dit autrement que le modèle, et c'est juste aussi.</p>` : ""}
       ${q.note ? `<p>${jp(q.note)}</p>` : ""}
-      ${typed && !right ? `<p class="hint">Pas mot pour mot la réponse attendue. Autre ordre ou mot sous-entendu ? Compte juste.</p>` : ""}
       ${skipped ? `<p class="hint">Pas de réponse : comptée ratée.</p>` : ""}
-      <h3>Dans cette phrase</h3>
-      <div class="panel">${points.map(t => { const p = POINTS[t]; return `<details class="point ${p.f.g}"><summary><span><b>${jp(p.t)}</b><small>${jp(p.r || p.f.sens)}</small></span></summary><div class="body">${useCase(p.f.cas.find(c => c.k === p.k))}</div></details>`; }).join("")}</div></div>
-    <div class="go judge">${right ? `<button type="button" class="main" data-ok="1">Suivant</button>` : `<button type="button" class="bad" data-ok="">Raté</button><button type="button" class="good" data-ok="1">Juste</button>`}</div>`;
+      ${typed && !right ? `<a class="claude" target="_blank" rel="noopener" href="${esc(askClaude(q, mine))}">Demander à Claude</a>` : ""}
+      ${typed ? `<details class="fold"><summary>Les notions de la phrase</summary><div class="panel">${list}</div></details>` : `<h3>Dans cette phrase</h3><div class="panel">${list}</div>`}</div>
+    <div class="go judge">${right ? `<button type="button" class="main" data-ok="1">Suivant</button>` : v === "no" ? `<button type="button" data-ok="1">C'était juste</button><button type="button" class="main" data-ok="">Suivant</button>` : `<button type="button" class="bad" data-ok="">Raté</button><button type="button" class="good" data-ok="1">Juste</button>`}</div>`;
   const next = missed => { record(q, points, missed); run.log.push(missed); run.i++; if (run.test) save("test", run); showQuestion(); };
   // Raté : on demande ce qui a coincé, pour que le bilan vise juste
   const blame = () => {
@@ -224,9 +247,10 @@ function showAnswer(q, fields) {
     $(".blame").onsubmit = e => { e.preventDefault(); const c = $$(":checked", e.target).map(x => x.value); next(c.length ? c : [q.id]); };
     $(".blame .main").focus({ preventScroll: true });
   };
-  $(".judge").onclick = e => { const b = e.target.closest("[data-ok]"); if (b) b.dataset.ok ? next([]) : blame(); };
-  if (skipped) blame(); else $(right ? ".judge .main" : typed ? ".judge .bad" : ".judge .good").focus({ preventScroll: true });
-  $("#out").scrollIntoView({ block: "nearest" });
+  const found = v === "no" ? [...new Set(verdict.notes.map(n => n.p).filter(p => POINTS[p]))] : []; // l'app sait déjà ce qui a coincé : rien à demander
+  $(".judge").onclick = e => { const b = e.target.closest("[data-ok]"); if (b) b.dataset.ok ? next([]) : found.length ? next(found) : blame(); };
+  if (skipped) blame(); else ($(".judge .main") || $(typed ? ".judge .bad" : ".judge .good")).focus({ preventScroll: true });
+  $("#out").scrollIntoView({ block: right || !typed ? "nearest" : "start" });
 }
 function showEnd() {
   const { log, list, points, test } = run, done = list.slice(0, log.length), miss = done.filter((_, i) => log[i].length), ok = done.length - miss.length;
