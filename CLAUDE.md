@@ -1,17 +1,19 @@
 # Carnet de japonais
 
-Deux choses vivent ici : l'app de révision (site statique) et le suivi des cours de japonais.
+L'app de révision (site statique) est le centre du projet. Les tests de section faits dans le chat sont abandonnés à sa demande (26/12/2026) : le test du jour de l'app les remplace.
 L'utilisateur suit le Bootcamp N5 puis N4 d'Obi Senpai. **Toujours lui répondre en français**, simplement et sans jargon.
 
 ## L'app
 
 - En ligne : https://jolandft.github.io/Japanese-App/ (GitHub Pages, branche `main`, sans build). Pousser sur `main` = mettre en ligne, compter environ une minute.
-- Refaite le 23/12/2026, à sa demande. Trois pages : **Fiches**, **Exercices**, **Bilan**. `app.js` = affichage et suivi, `style.css` = style.
+- Quatre pages : **Aujourd'hui** (test du jour, série, niveau, calendrier, quêtes), **Exercices** (révision libre), **Fiches**, **Bilan** (temps, statistiques, points faibles). `app.js` = affichage et suivi, `style.css` = style.
+- `jeu.js` : règles de la série, de l'XP, des quêtes et composition du test du jour, sans affichage. Tout se calcule à partir du journal gardé dans le navigateur (`journal`, `suivi`, `test`) : ne jamais renommer ces clés ni changer leur format sans reprise des anciennes données, sinon la série est perdue.
+- Test du jour : 20 questions, composition décidée par `JEU.plan` sans hasard (points faibles, puis ce qui est travaillé en ce moment, puis tous les types et les points vus il y a le plus longtemps). Part de rédaction selon les erreurs récentes, 40 à 70 %. Seul le test fini compte pour la série, quel que soit le score ; la révision libre donne de l'XP mais ne suffit pas.
 - `data/fiches.js` : 28 fiches en 6 types (`TYPES`). Chaque fiche a des cas ; un cas = un **point** (`te.iru`), l'unité suivie partout (`POINTS`).
 - `data/exos.js` : une recette par point (`R["te.iru"]`), qui fabrique des phrases. `data/phrases.js` : banque écrite à la main (points | japonais | français). `data/mots.js` : lexique, d'où sort le vocabulaire affiché.
 - Ajouter une notion = la fiche avec ses cas + une recette par cas + quelques phrases dans la banque + les mots nouveaux dans le lexique. Le test signale tout ce qui manque.
 - **À chaque modification**, changer le numéro `?v=AAAAMMJJHHMM` de tous les fichiers dans `index.html`, sinon le téléphone garde l'ancienne version. C'est la date et l'heure UTC (`date -u +%Y%m%d%H%M`) : l'app l'affiche en bas de page et se recharge seule quand un numéro plus récent est en ligne. Lui donner ce numéro après chaque mise en ligne.
-- Vérifier avant de pousser : `node tests/exos.test.js`, puis ouvrir la page en local (`python -m http.server`) en largeur ordinateur et téléphone.
+- Vérifier avant de pousser : `node tests/exos.test.js` et `node tests/jeu.test.js`, puis ouvrir la page en local (`python -m http.server`) en largeur ordinateur et téléphone.
 
 Choix de l'utilisateur, à respecter :
 
@@ -24,37 +26,18 @@ Choix de l'utilisateur, à respecter :
 - Le bouton en bas d'une fiche mène aux réglages, jamais directement aux questions. Ouvrir une fiche ferme l'autre.
 - Rien de sélectionnable ni d'appui long dans l'interface, sauf le texte des exercices (`.sel`). Pas de rebond en haut de page.
 - Aucun tableau à faire défiler sur le côté, même sur téléphone. Les fiches se déplient sur place.
+- Marque visuelle : le sceau rouge 済 (« fait »), sur le calendrier et à la fin du test.
 - Retirés à sa demande, ne pas remettre : écriture / kanji / prononciation, niveaux de difficulté, légende de l'accueil.
 
-## Les tests
+## Ses erreurs
 
-Déroulé : test de section → correction → test d'élimination sur les seuls points ratés, jusqu'à validation → mise à jour de l'app.
+`tests/erreurs.md` est la liste de ses erreurs, tirée des anciens tests ; l'app s'en sert au démarrage pour viser juste (colonne « Point »). S'il envoie des phrases à corriger dans le chat : reprendre chaque question dans l'ordre avec sa réponse, ✅ si c'est juste, sinon ❌, la bonne réponse et une explication courte ; puis augmenter le nombre dans la liste, ou ajouter la ligne et le piège de la fiche. On note la grammaire, pas l'orthographe.
 
-- 15 questions maximum. Seuil : 13/15 (environ 85 %). Formats variés : traduire, compléter, corriger, transformer, lire, produire.
-- Vocabulaire donné entre parenthèses. On note la grammaire, la construction et la conjugaison, pas l'orthographe. Chiffres arabes acceptés ; rōmaji accepté si son clavier bugue.
-- Test d'élimination : très court, uniquement ce qui reste faux. Dès qu'un point est juste, il sort.
-- S'en tenir au programme d'Obi déjà vu. Ses pages Notion demandent un navigateur (JavaScript) : les ouvrir avec Playwright ; le site `obisenpai.notion.site` est autorisé dans l'environnement depuis le 23/12/2026.
-- Glisser dans chaque test 2 ou 3 rappels tirés de ses erreurs fréquentes.
-
-Format de correction, **obligatoire** : reprendre chaque question dans l'ordre, avec sa réponse. Juste → seulement ✅. Faux → ❌, la bonne réponse, et une explication courte. Répondre aux questions qu'il glisse dans ses réponses.
-
-Après chaque test, mettre à jour `tests/erreurs.md` (augmenter le nombre si l'erreur existe, sinon l'ajouter). C'est la liste de référence de ses erreurs. Remplir la colonne « Point » : l'app s'en sert pour le bilan et pour faire revenir ces points. Si l'erreur est nouvelle, l'ajouter au piège de la fiche. Puis mettre à jour l'avancement ci-dessous.
+Les pages Notion d'Obi demandent un navigateur : les ouvrir avec Playwright (`obisenpai.notion.site` est autorisé).
 
 ## Avancement
 
-| Section N5 | État |
-|---|---|
-| 1 | validée le 26/10/2026 |
-| 2 (Anki) | pas de contenu |
-| 3 | validée le 28/10/2026 |
-| 4 | validée le 29/10/2026 |
-| 5 | validée le 03/11/2026 |
-| 6 | validée le 18/11/2026 |
-| 7 | validée le 24/11/2026 |
-| 8 | validée le 09/12/2026, à sa demande ; à revoir : lieu + に avec いる・ある, ましょうか des ichidan |
-| 9 | validée le 07/12/2026 |
-| 10 | **test envoyé le 10/12/2026, réponses attendues** : `tests/s10.md` |
-| 11 à 17 | pas encore testées |
+Sections 1 à 9 validées par les anciens tests (à revoir : lieu + に avec いる・ある, ましょうか des ichidan). La section 10 n'a pas été testée et ne le sera plus ainsi.
 
 Le N5 compte 17 sections (51 leçons jusqu'à la section 12). L'app couvre la grammaire des sections 1 à 12, plus から = « parce que » (section 16), ajouté pour faire des phrases plus longues. Ensuite : sections 13 à 17, puis bootcamp N4.
 

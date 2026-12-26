@@ -964,8 +964,8 @@ function holes(jp) {
   for (const h of keep) { out.push(jp.slice(p, h.at), h); p = h.at + h.len; }
   return [...out, jp.slice(p)];
 }
-function ask(it, id, mode) {
-  const parts = mode === "prod" && coin(kana(it.jp).length > 32 ? .55 : .3) ? holes(it.jp) : null;
+function ask(it, id, mode, trou = coin(kana(it.jp).length > 32 ? .55 : .3)) {
+  const parts = mode === "prod" && trou ? holes(it.jp) : null;
   return { id, tags: it.tags, mode, kind: parts ? "trou" : mode === "prod" ? "trad" : "comp", jp: it.jp, fr: it.fr, parts, ok: [it.jp, ...(it.alts || [])], reg: it.reg || (it.pol ? "poli" : "neutre"), note: it.note || "", voc: voc(it.jp).words };
 }
 /* Une phrase pour un point donné : dans la banque ou fabriquée */
@@ -992,6 +992,16 @@ function series(points, n, prod, weight = () => 1) {
     return ask(it, id, m);
   });
 }
+/* Test du jour : pour chaque point prévu, la phrase (sur 12) qui couvre le plus de points fragiles encore peu vus dans ce test. Une rédaction sur trois est à trous. */
+function exam(plan, weight) {
+  const done = {}; let prod = 0;
+  return plan.map(({ id, mode }) => {
+    const worth = q => q.tags.reduce((n, t) => n + weight(t) / (1 + 2 * (done[t] || 0)), 0);
+    const it = Array.from({ length: 12 }, () => sentence(id)).sort((a, b) => worth(b) - worth(a))[0];
+    for (const t of it.tags) done[t] = (done[t] || 0) + 1;
+    seen.push(it.jp); return ask(it, id, mode, mode === "prod" && ++prod % 3 === 0);
+  });
+}
 
-globalThis.EXOS = { points: Object.keys(R), series, sentence, ask, voc, holes, seen, BANK, same, ruby, kanji, kana, plain, verb, te, vol, adj, ADJ };
+globalThis.EXOS = { points: Object.keys(R), series, exam, sentence, ask, voc, holes, seen, BANK, same, ruby, kanji, kana, plain, verb, te, vol, adj, ADJ };
 })();
