@@ -1,6 +1,7 @@
 /* Correcteur : compare une réponse libre à la phrase attendue et dit ce qui cloche. Aucun affichage ici : testé par tests/juge.test.js.
    JUGE.ja(texte, q) et JUGE.fr(texte, q) rendent { v: "ok" | "no" | "?", notes: [{ bad, good, why, p }] }
    "?" = l'app ne peut pas trancher (mot qu'elle ne connaît pas, autre tournure) : elle montre l'écart et laisse décider.
+   hard : 1 = faute, 0 = doute, -1 = simple remarque sur une réponse juste. JUGE.mots(q, texte) explique la phrase mot à mot.
    Principe : découper les deux phrases en mots, particules et formes, puis comparer bloc par bloc, sans tenir compte de l'ordre dans une même proposition. */
 (() => {
 const { norm, plain, kana, verb, te, vol, adj, F } = EXOS;
@@ -36,10 +37,13 @@ for (const l of MOTS.trim().split("\n")) {
   else if (/い$/.test(w) && !NOT_ADJ.test(w)) addAdj(w, w, gloss);
   else { addWord(w, gloss); for (const x of forms.replace("!", "").split(",").slice(1)) addWord(x, gloss, w); }
 }
-addVerb("ある", 1); addVerb("いる", 2); addVerb("する", 3); addVerb("なる", 1); addVerb("持(も)つ", 1, "持(も)つ", "avoir, tenir");
-addAdj("いい"); addAdj("ほしい", "ほしい", "vouloir (une chose)"); addAdj("すごい", "すごく"); put(DICT, "欲しい", { t: "a", lex: "ほしい", f: form("fin") });
-for (const w of "この その あの どの これ それ あれ どれ ここ そこ あそこ どこ どちら どう どんな そんな こんな どうして なぜ いくら いくつ いつ もう まだ よく また ちょっと すみません ほら こう そう じゃあ でも そして こと もの ほう とき みたい ください いっぱい ところ うち 僕(ぼく) 俺(おれ) 友人(ゆうじん) あなた ありがとう はい いいえ だけ しか ぐらい ごろ くらい ひとつ ふたつ".split(" ")) addWord(w);
-put(DICT, "うち", { t: "w", lex: "家(いえ)" }); put(DICT, "下さい", { t: "w", lex: "ください" }); put(DICT, "事", { t: "w", lex: "こと" }); put(DICT, "なに", { t: "w", lex: "何(なに)" });
+addVerb("ある", 1, "ある", "il y a, avoir (chose)"); addVerb("いる", 2, "いる", "être là, avoir (être vivant)"); addVerb("する", 3, "する", "faire (する)"); addVerb("なる", 1, "なる", "devenir"); addVerb("持(も)つ", 1, "持(も)つ", "avoir, tenir");
+addAdj("いい", "いい", "bien, bon"); addAdj("ほしい", "ほしい", "vouloir (une chose)"); addAdj("すごい", "すごく"); put(DICT, "欲しい", { t: "a", lex: "ほしい", f: form("fin") });
+for (const l of `この=ce… (près de moi) その=ce… (près de toi) あの=ce… (là-bas) どの=quel… (parmi plusieurs) これ=ceci (près de moi) それ=ça (près de toi) あれ=ça (là-bas) どれ=lequel ここ=ici そこ=là (près de toi) あそこ=là-bas どこ=où どちら=lequel des deux どう=comment どんな=quel genre de そんな=ce genre de (dont tu parles) こんな=ce genre de (comme ici) どうして=pourquoi なぜ=pourquoi いくら=combien (prix) いくつ=combien (choses) いつ=quand
+  もう=déjà まだ=encore (pas fini) よく=souvent, bien また=de nouveau ちょっと=un peu すみません=excusez-moi ほら=regarde こう=comme ceci そう=comme ça じゃあ=bon, alors でも=mais そして=et puis こと=le fait de, chose (idée) もの=chose (objet) ほう=le côté qu'on préfère とき=au moment où みたい=on dirait ください=s'il vous plaît (demande) いっぱい=plein ところ=l'endroit うち=chez moi
+  僕(ぼく)=moi (garçon) 俺(おれ)=moi (familier) 友人(ゆうじん)=ami あなた=toi, vous ありがとう=merci はい=oui いいえ=non だけ=seulement しか=rien que (+ négatif) ぐらい=environ ごろ=vers (moment) くらい=environ (くらい) ひとつ=une chose ふたつ=deux choses
+  さん=M., Mme (politesse) さま=politesse (さま) こちら=par ici, ce côté-ci そちら=par là, de ton côté ぶり=première fois depuis (durée) 自動車(じどうしゃ)=automobile 教師(きょうし)=enseignant バイク=moto カフェ=café (salon) 海外(かいがい)=l'étranger (hors du pays)`.split(/\s+(?=[^\s=]+=)/)) addWord(...l.split("="));
+put(DICT, "うち", { t: "w", lex: "家(いえ)" }); put(DICT, "皿", { t: "w", lex: "お皿(さら)" }); addVerb("お願(ねが)いする", 3, "お願(ねが)いする", "demander poliment (s'il vous plaît)"); put(DICT, "下さい", { t: "w", lex: "ください" }); put(DICT, "事", { t: "w", lex: "こと" }); put(DICT, "なに", { t: "w", lex: "何(なに)" });
 for (const [s, o] of [["だ", {}], ["です", { pol: 1 }], ["だった", { past: 1 }], ["でした", { past: 1, pol: 1 }], ["じゃない", { neg: 1 }], ["じゃなかった", { neg: 1, past: 1 }]]) put(DICT, s, { t: "c", lex: "だ", f: form("fin", o) });
 put(DICT, "じゃなくて", { t: "c", lex: "だ", f: form("nakute") }); put(DICT, "だろう", { t: "c", lex: "だろう", f: form("fin") }); put(DICT, "でしょう", { t: "c", lex: "だろう", f: form("fin", { pol: 1 }) });
 for (const p of "は が を に へ で と も の から まで より や か ね よ な ので けど けれど けれども ん って".split(" ")) put(DICT, p, { t: "p", k: p });
@@ -49,6 +53,9 @@ for (const [k, [v, g]] of Object.entries({ 出来る: ["できる", 2], 有る: 
 for (const o of FIN) if (!o.pol) put(DICT, "美味し" + adj({ k: "i", jp: "おいしい" }, o).slice(3), { t: "a", lex: "おいしい", f: form("fin", o) });
 const SYN = [["とても", "すごく"], ["少(すこ)し", "ちょっと"], ["私(わたし)", "僕(ぼく)", "俺(おれ)"], ["友達(ともだち)", "友人(ゆうじん)"], ["どうして", "なぜ"], ["ぐらい", "くらい"]];
 const pieces = g => (g || "").replace(/^!/, "").split(/, (?![^(]*\))/).map(x => x.trim()).filter(x => x && !/négatif/.test(x));
+/* Mots presque pareils : acceptés, avec la nuance. Écrits à la main : deux traductions françaises voisines ne suffisent pas. */
+const NEAR = `習う 勉強する|準備する 支度する|帰る 戻る|出る 出かける|ご飯 食事|子供 子 お子さん|父 お父さん パパ|母 お母さん ママ|兄 お兄さん|姉 お姉さん|祖父 おじいさん|祖母 おばあさん|今晩 今夜|晩 夜|昼 昼間|所 場所|服 洋服|使う 利用する|答え 返事|最初 始め|両親 親|みんな 皆さん|会社 事務所|見る 見物する|きれい 美しい|おいしい うまい|上手 うまい|警官 おまわりさん|トイレ お手洗い|車 自動車|時々 たまに|外国 海外|面白い 楽しい|入り口 入口|たくさん いっぱい|先生 教師|バイク オートバイ|降りる 下りる|喫茶店 カフェ|もうすぐ すぐに|今度 次|辺 近く|話す 言う`.split("|").map(l => l.split(" ").flatMap(w => (DICT.get(w) || []).map(t => t.lex)));
+const KOSO = ["この その あの", "これ それ あれ", "ここ そこ あそこ"].map(l => l.split(" "));
 const syn = (a, b) => a === b || SYN.some(s => s.includes(a) && s.includes(b)) || pieces(GLOSS[a]).some(x => pieces(GLOSS[b]).includes(x));
 
 const PAIRS = /^(に|で|と|から|まで|の|へ|より|ん|か|よ|な|が)$/; // particules qui peuvent en porter une autre
@@ -137,10 +144,32 @@ const formPoint = (r, t, tags) => {
 };
 const rule = p => POINTS[p]?.r || POINTS[p]?.f.sens || "";
 
+/* ───── Mot à mot : sens, forme et rôle de chaque morceau ───── */
+const UNIT = { つ: "chose", つ目: "e", 人: "personne", 回: "fois", 時: "heure", 時半: "heure et demie", 分: "minute", 時間: "heure de durée", 日: "jour", 日前: "jour plus tôt", 年: "an", か月: "mois", 週間: "semaine", 冊: "livre", 本: "objet long", 匹: "petit animal", 羽: "oiseau", 枚: "objet plat", 杯: "verre", 階: "étage", 歳: "an d'âge", 円: "yen", 台: "machine", 曜日: "jour de la semaine", 色: "couleur" };
+const MONTH = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(" ");
+const digits = s => /^[0-9]/.test(s) ? +s : [...s].reduce(([sum, d], c) => { const k = "一二三四五六七八九".indexOf(c) + 1, x = { 十: 10, 百: 100, 千: 1000 }[c]; return k ? [sum, k] : [sum + (d || 1) * x, 0]; }, [0, 0]).reduce((a, b) => a + b);
+/* Nombre + compteur : 三人 → 3 personnes */
+function count(lex) {
+  const m = lex.replace("#", "").replace(/\([^)]*\)/g, "").match(/^([0-9]+|[一二三四五六七八九十百千]+|何)(.*)$/); if (!m) return "";
+  const n = m[1] === "何" ? "combien (何)" : digits(m[1]), u = m[2]; if (u === "月") return MONTH[n - 1] || "quel mois";
+  if (!u) return m[1] === "何" ? "quoi" : `${n}`;
+  if (u === "つ目") return `le ${n}e`; if (n === "combien (何)") return { 時: "quelle heure", 曜日: "quel jour", 色: "quelle couleur", 日: "quel jour" }[u] || (UNIT[u] ? `combien (${UNIT[u]})` : "");
+  return UNIT[u] ? `${n} ${n > 1 ? UNIT[u].replace(/^[^ ]+/, w => /s$/.test(w) ? w : w + "s") : UNIT[u]}` : "";
+}
+const sense = b => b.t === "c" ? { だ: "être", だろう: "sans doute" }[b.lex] : (GLOSS[b.lex] || "").replace(/^!/, "") || count(b.lex);
+const TAIL = { ね: "hein ?", よ: "je te le dis", か: "question", が: "mais", けど: "mais", けれど: "mais", けれども: "mais", から: "parce que", ので: "parce que", と: "ce qui est pensé ou dit", の: "question", んです: "explication" };
+function mots(q, typed) {
+  const { ref, extra, fav } = parse(q.jp), l = typed === undefined ? ref : blocks(cut(clean(typed), extra, fav));
+  return l.filter(b => b.lex !== "#お").map((b, i, l) => {
+    const k = b.part, next = l.slice(i + 1).find(isPred), p = k && !isPred(b) && partPoint(b, next, k, q.tags), tail = isPred(b) && TAIL[k.replace(/(?<=.)[ねよか]$/, "")];
+    return { w: NAME(b), lex: b.t === "u" ? "" : b.lex.replace("#", ""), sens: sense(b) || "", forme: b.f ? say(b.f) : "", role: !k ? "" : tail ? `${k} : ${tail}` : /[ねよか]$/.test(k) && TAIL[k.at(-1)] ? `${k.at(-1)} : ${TAIL[k.at(-1)]}` : p && POINTS[p] ? POINTS[p].t : "" };
+  });
+}
+
 /* ───── Comparaison ───── */
 const CONJ = { けど: "が", けれど: "が", けれども: "が", ので: "から" };
 const tidy = (b, last) => { let p = b.part; if (isPred(b)) p = p.replace(/^(けれども|けれど|けど|ので)/, x => CONJ[x]).replace(/^(なの|んの)?(が|から)(ね|よ)*$/, "$2"); return last ? p.replace(isPred(b) ? /[ねよかのん]+$/ : /[ねよか]+$/, "") : p; };
-function compare(typed, jp, tags) {
+function compare(typed, jp, tags, src = "") {
   const { ref, extra, fav, ask } = parse(jp), got = blocks(cut(clean(typed), extra, fav)), notes = [];
   const add = (hard, bad, good, why, p) => notes.push({ hard, bad, good, why: why || rule(p), p });
   const lastR = ref.length - 1, lastG = got.length - 1, free = new Set(got.map((_, i) => i)), pair = new Map();
@@ -199,13 +228,25 @@ function compare(typed, jp, tags) {
     const kuru = /来\(く\)る$/.test(r.lex) && more.find(t => /^(きっ|来っ)/.test(t.w)), bad = kuru || run && more.find(t => t.t === "u" && t.k.includes(run[0])) || more.find(t => t.w[0] === first && (t.t === "u" && t.k.length > 1 || got[got.indexOf(t) + 1]?.t === "u"));
     if (bad) { const from = got.indexOf(bad), same = []; for (let j = from; more.includes(got[j]); j++) same.push(got[j]); add(1, same.map(NAME).join(""), NAME(r), kuru ? "来る est irrégulier : きた, きて. Jamais de っ." : `Cette forme n'existe pas. Il fallait ${say(r.f)}. ${rule(formPoint(r, bad, tags))}`, formPoint(r, bad, tags)); take(miss, r); same.forEach(t => take(more, t)); }
   }
-  const kind = b => GLOSS[b.lex] ? ` (${pieces(GLOSS[b.lex])[0]})` : "";
-  if (miss.length && more.length) add(0, more.map(NAME).join(" "), miss.map(NAME).join(" "), "Ce n'est pas le mot attendu. Si le sens est le même, ta phrase est bonne.", null);
+  const kind = b => sense(b) ? ` (${pieces(sense(b))[0]})` : "", mean = b => `${b.lex.replace(/^[#?]/, "")}${sense(b) ? ` = ${sense(b)}` : ""}`;
+  // Petit mot ajouté qui ne gêne pas : とても, 私の…
+  const kin = (r, t) => KOSO.some(g => g.includes(r.lex) && g.includes(t.lex)) || NEAR.some(g => g.includes(r.lex) && g.includes(t.lex));
+  for (const t of [...more]) if (more.length > miss.length && t.t === "w" && sense(t) && (!t.part && !isTime(t) || t.part === "の" && syn(t.lex, "私(わたし)")) && !miss.some(r => kin(r, t))) { add(-1, NAME(t), "", `${mean(t)} : ce n'était pas demandé, mais ça ne gêne pas.`, null); take(more, t); }
+  // Un mot à la place d'un autre : presque pareil → accepté ; autre sens connu → faux ; mot inconnu → doute
+  const swaps = miss.map(r => [r, more.find(t => t.t === r.t && sense(t) && sense(r) && tidy(t) === tidy(r))]).filter(x => x[1]);
+  if (miss.length === more.length && swaps.length === miss.length && new Set(swaps.map(x => x[1])).size === swaps.length) {
+    for (const [r, t] of swaps) {
+      const close = kin(r, t) && !(/près de|là-bas/.test(src) && KOSO.some(g => g.includes(r.lex)));
+      add(close ? -1 : 1, NAME(t), NAME(r), close ? `Accepté, le sens est très proche : ${mean(t)} ; ${mean(r)}.` : `Ce n'est pas le même sens : ${mean(t)} ; ${mean(r)}.`, null);
+    }
+    miss = []; more = [];
+  }
+  if (miss.length && more.length) add(0, more.map(NAME).join(" "), miss.map(NAME).join(" "), `${more.map(t => t.t === "u" ? `Je ne connais pas ${t.k}` : mean(t)).join(" ; ")}. Le modèle dit : ${miss.map(mean).join(" ; ")}. Si ça veut dire la même chose, ta phrase est bonne${notes.some(n => n.hard > 0) ? " sur ce point" : " : le reste est juste"}.`, null);
   else if (miss.length) for (const r of miss) add(1, "", NAME(r), `Il manque ${NAME(r)}${kind(r)}.`, r.f ? formPoint(r, r, tags) : null);
-  else if (more.length) add(0, more.map(NAME).join(" "), "", more.some(t => t.t === "u") ? "Je ne reconnais pas ce morceau." : "Ce n'est pas dans la phrase de départ. Si ça ne change pas le sens, ta phrase est bonne.", null);
+  else if (more.length) add(0, more.map(NAME).join(" "), "", more.some(t => t.t === "u") ? "Je ne reconnais pas ce morceau. Le reste de ta phrase correspond au modèle." : `${more.map(mean).join(" ; ")} : ce n'est pas dans la phrase de départ. Si ça ne change pas le sens, ta phrase est bonne.`, null);
 
   // Ordre : libre à l'intérieur d'une proposition, le verbe à la fin
-  if (!notes.length) {
+  if (!notes.some(n => n.hard >= 0)) {
     const chain = [...pair].sort((a, b) => a[0] - b[0]).map(x => x[1]), clause = (l, pos) => { let c = 0; const m = {}; l.forEach((b, i) => { m[pos(i)] = c; if (isPred(b)) c++; }); return m; };
     if (chain.some((j, k) => k && j < chain[k - 1])) {
       const cr = clause(ref, i => i), cg = clause(got, j => j), glued = [...pair].some(([i, j]) => /の$|な$/.test(ref[i].part) && pair.has(i + 1) && pair.get(i + 1) !== j + 1);
@@ -216,11 +257,11 @@ function compare(typed, jp, tags) {
   }
   return notes;
 }
-const verdict = notes => notes.some(n => n.hard) ? "no" : notes.length ? "?" : "ok";
+const verdict = notes => notes.some(n => n.hard > 0) ? "no" : notes.some(n => !n.hard) ? "?" : "ok";
 /* Réponse libre en japonais, comparée à toutes les versions connues de la phrase */
 function ja(typed, q) {
   if (EXOS.same(typed, q.ok)) return { v: "ok", notes: [] };
-  const all = q.ok.map(a => compare(typed, a, q.tags)), rank = l => l.reduce((n, x) => n + (x.hard ? 10 : 9), 0);
+  const all = q.ok.map(a => compare(typed, a, q.tags, q.fr)), rank = l => l.reduce((n, x) => n + [1, 9, 10][x.hard + 1], 0);
   const notes = all.sort((a, b) => rank(a) - rank(b))[0];
   return { v: verdict(notes), notes };
 }
@@ -242,14 +283,17 @@ const STOP = new Set(bare("le la les un une des du de d l à au aux en y ce cet 
 const LEMMA = {}; for (const [inf, l] of Object.entries(F)) for (const x of [...l, inf.replace("se ", "")]) LEMMA[bare(x)] = bare(inf.replace("se ", ""));
 for (const l of ["vouloir veux veut voulons voulez veulent voulu voulait voulais voudrais voudrait voudrions", "pouvoir peux peut pouvons pouvez peuvent pu pouvait pouvais pourrais", "savoir sais sait savons savez su savait savais", "devoir dois doit devons devez du devait", "dire dis dit disons dites disait", "mettre mets met mettons mettez mis", "vendre vends vend vendons vendez vendent vendu", "connaitre connais connait connaissons connu", "recevoir recois recoit recu", "partir pars part partons partez parti", "repondre reponds repond repondu", "pleuvoir pleut plu pleuvait", "neiger neige", "vivre vis vit vivons vecu", "devenir deviens devient devenu devenus devenue", "tenir tiens tient tenu", "naitre ne", "finir finis finit fini", "choisir choisis choisit choisi"]) for (const x of l.split(" ")) LEMMA[x] = l.split(" ")[0];
 const PP = new Set(Object.values(F).map(l => bare(l[4])).concat("dit mis vendu connu recu parti repondu plu vecu devenu devenus devenue tenu fini choisi pu su voulu".split(" ")));
-const FSYN = ["voir regarder mater", "restaurant resto", "tele television", "professeur prof enseignant enseignante maitre", "ami amie pote copain copine amis", "enfant gosse gamin fils", "livre bouquin", "voiture auto", "job boulot travail", "supermarche super", "acheter prendre", "medecin docteur", "bruyant bruit", "ordinateur ordi pc", "sympa gentil", "grand gros", "maison domicile", "bureau entreprise societe travail boite", "dernier passe derniere passee", "prochain prochaine", "an annee ans annees", "beaucoup nombreux plein", "vouloir aimer souhaiter envie voudrais aimerais", "joli beau belle jolie", "bus autobus", "velo bicyclette", "photo photographie", "film cinema", "vetement habit fringue", "repas diner manger dejeuner", "train metro", "musee expo", "fac universite", "etudier apprendre reviser travailler", "discuter parler", "rentrer revenir retourner", "partir aller", "habiter vivre loger", "utiliser servir", "penser croire", "dire raconter", "pouvoir savoir peux peut pouvez sais", "devoir falloir", "chambre piece", "gateau gateaux patisserie", "bon delicieux", "content heureux", "difficile dur complique", "facile simple", "rapide vite", "environ vers dizaine", "souvent frequemment", "travailler bosser", "ancien vieux vieil vieille antique", "voir visiter regarder", "endroit lieu coin place", "magasin shopping boutique commercial course", "froid frais fraiche", "jour quotidien journee", "matin matinee", "soir soiree", "dormir sommeil", "monter gravir", "seul solo", "tranquille calme", "parapluie pepin", "argent sous fric thune", "billet ticket", "enormement beaucoup", "expliquer explication", "cuisiner cuisine preparer", "visage tete", "proche pres", "cher chere", "rue route chemin", "dessert glace"].map(l => l.split(" "));
+const FSYN = ["voir regarder mater", "restaurant resto", "tele television", "professeur prof enseignant enseignante maitre", "ami amie pote copain copine amis", "enfant gosse gamin fils", "livre bouquin", "voiture auto", "job boulot travail", "supermarche super", "acheter prendre", "medecin docteur", "bruyant bruit", "ordinateur ordi pc", "sympa gentil", "grand gros", "maison domicile", "bureau entreprise societe travail boite", "dernier passe derniere passee", "prochain prochaine", "an annee ans annees", "beaucoup nombreux plein", "vouloir aimer souhaiter envie voudrais aimerais", "joli beau belle jolie", "bus autobus", "velo bicyclette", "photo photographie", "film cinema", "vetement habit fringue", "repas diner manger dejeuner", "train metro", "musee expo", "fac universite", "etudier apprendre reviser travailler", "discuter parler", "rentrer revenir retourner", "partir aller", "habiter vivre loger", "utiliser servir", "penser croire", "dire raconter", "pouvoir savoir peux peut pouvez sais", "devoir falloir", "chambre piece", "gateau gateaux patisserie", "bon delicieux", "content heureux", "difficile dur complique", "facile simple", "rapide vite", "environ vers dizaine", "souvent frequemment", "travailler bosser", "ancien vieux vieil vieille antique", "voir visiter regarder", "endroit lieu coin place", "magasin shopping boutique commercial course", "froid frais fraiche", "jour quotidien journee", "matin matinee", "soir soiree", "dormir sommeil", "monter gravir", "seul solo", "tranquille calme", "parapluie pepin", "argent sous fric thune", "billet ticket", "enormement beaucoup", "expliquer explication", "cuisiner cuisine preparer", "visage tete", "proche pres", "cher chere", "rue route chemin", "dessert glace", "maison chez", "doue bien fort bon", "soir nuit", "gens personne monde", "mari epoux", "femme epouse", "ordinateur pc", "telephone portable", "medicament cachet", "pluie pleuvoir", "neige neiger", "rencontrer croiser retrouver", "etudier bosser", "interessant drole marrant amusant"].map(l => l.split(" "));
 const stem = w => { const l = LEMMA[w] || w; return l.length <= 4 ? l.replace(/[sx]$/, "") : l.slice(0, Math.max(4, Math.min(l.length - 2, 6))).replace(/s$/, ""); };
 const GROUPS = [...FSYN, ...MOTS.trim().split("\n").map(l => pieces(l.split(" | ")[1]).map(g => bare(g).replace(/\(.*?\)/g, "").trim()).filter(g => g && !/[\s']/.test(g))).filter(l => l.length > 1)].map(l => l.map(stem));
 const NUMS = "zero un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize".split(" "), TENS = { vingt: 20, trente: 30, quarante: 40, cinquante: 50 };
 const words = s => bare(s).replace(/\([^)]*\)/g, " ").replace(/aujourd.hui/g, "aujourdhui").replace(/\b(vingt|trente|quarante|cinquante)\b/g, w => TENS[w]).replace(/\b(deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize)\b/g, w => NUMS.indexOf(w)).replace(/(\d+)h\b/g, "$1 heures").replace(/(\d)([a-z])/g, "$1 $2").split(/[^a-z0-9]+/).filter(Boolean);
 const near = (a, b) => a === b || a.length > 3 && b.length > 3 && (a.startsWith(b) || b.startsWith(a)) || GROUPS.some(g => g.includes(a) && g.includes(b));
+/* Nom français d'un seul mot → le mot japonais, pour reconnaître une confusion */
+const NOUNS = new Map(); for (const l of MOTS.trim().split("\n")) { const [a, g] = l.split(" | "), w = a.replace("!", "").split(",")[0]; if (g && DICT.get(norm(plain(w)))?.[0].t !== "v" && !/する$|[いな]$/.test(w)) for (const p of pieces(g)) { const k = words(p); if (k.length === 1 && !STOP.has(k[0]) && k[0].length > 3 && !/[(]/.test(p) && !NOUNS.has(stem(k[0]))) NOUNS.set(stem(k[0]), w); } }
 const NEG = /(^|[^a-z])(pas|jamais|rien|personne|aucun|aucune|sans|ni)([^a-z]|$)/;
-const PAST = s => { const w = words(s); return w.some((x, i) => /^(ai|as|a|avons|avez|ont|suis|es|est|sommes|etes|sont)$/.test(x) && w.slice(i + 1, i + 5).some(y => PP.has(y) || /^(ete|eu|mis|vu|pu|voulu|recu|tenu|connu|perdu|repondu)$/.test(y) || /[^aeiou]e(e|s|es)?$/.test(y) && y.length > 4 && !STOP.has(y) && !LEMMA[y])) || w.some(x => /(ais|ait|aient|ions|iez)$/.test(x) && !/^(francais|anglais|japonais|jamais|mais|fais|fait|sais|lait|portrait|vais|plait)$|rai(s|t|ent)$/.test(x)); };
+// Sans accent, « drôle » ressemble à un participe : après être, on exige le é
+const PAST = s => { const w = words(s), acc = new Set((s.normalize("NFC").toLowerCase().match(/\p{L}+é(e|s|es)?(?!\p{L})/gu) || []).map(bare)); return w.some((x, i) => /^(ai|as|a|avons|avez|ont|suis|es|est|sommes|etes|sont)$/.test(x) && w.slice(i + 1, i + 5).some(y => PP.has(y) || /^(ete|eu|mis|vu|pu|voulu|recu|tenu|connu|perdu|repondu)$/.test(y) || (acc.has(y) || /^(ai|as|a|avons|avez|ont)$/.test(x)) && /[^aeiou]e(e|s|es)?$/.test(y) && y.length > 4 && !STOP.has(y) && !LEMMA[y])) || w.some(x => /(ais|ait|aient|ions|iez)$/.test(x) && !/^(francais|anglais|japonais|jamais|mais|fais|fait|sais|lait|portrait|vais|plait)$|rai(s|t|ent)$/.test(x)); };
 function fr(typed, q) {
   const notes = [], add = (hard, bad, good, why, p = null) => notes.push({ hard, bad, good, why, p });
   const mine = words(typed).map(stem), seen = new Set(), miss = [];
@@ -260,9 +304,21 @@ function fr(typed, q) {
   if (nr !== nt && !ask) add(1, "", "", nr ? "La phrase japonaise est négative, pas la tienne." : "Ta phrase est négative, pas la japonaise.", end?.f ? formPoint({ ...end, f: { ...end.f, kind: end.f.kind === "teiru" ? "fin" : end.f.kind } }, null, q.tags) : null);
   if (end?.f?.past && PAST(q.fr) && !PAST(typed)) add(1, "", "", `${NAME(end)} est au passé, ta traduction n'y est pas.`, formPoint({ ...end, f: { ...end.f, kind: end.f.kind === "teiru" ? "fin" : end.f.kind } }, null, q.tags));
   if (end?.f && !end.f.past && /^(fin|teiru|tai)$/.test(end.f.kind) && !PAST(q.fr) && PAST(typed)) add(1, "", "", `${NAME(end)} n'est pas au passé, ta traduction si.`, end.t === "a" ? "adj.conj" : end.t === "c" ? "desu.conj" : end.f.pol ? "verbe.poli" : "verbe.neutre");
-  if (miss.length) add(0, "", miss.map(show).join(", "), "Je ne retrouve pas ça dans ta traduction. Si tu l'as dit autrement, c'est bon.");
+  // Chaque mot manquant est rattaché à son mot japonais : on peut dire ce qui a été oublié ou confondu
+  const gl = b => pieces(sense(b)).map(p => words(p).filter(w => !STOP.has(w)).map(stem)).filter(l => l.length), has = s => mine.some(m => near(m, s)), full = [...new Set(words(q.fr).filter(w => !STOP.has(w)).map(stem))];
+  const link = w => ref.find(b => gl(b).some(l => l.includes(stem(w)))) || ref.find(b => gl(b).some(l => l.some(s => near(s, stem(w)))));
+  const extra = words(typed).filter(w => !STOP.has(w) && !full.some(s => near(s, stem(w))) && !ref.some(b => gl(b).some(l => l.some(s => near(s, stem(w)))))), lost = new Map(), loose = [];
+  for (const w of miss) { const b = link(w); if (!b) loose.push(w); else if (b.lex[0] === "#" ? !(sense(b).match(/\d+/) || []).every(n => mine.includes(n)) : !gl(b).some(l => l.every(has)) && !(!isTime(b) && !extra.some(x => /^(petit|grand)/.test(x)) && gl(b).some(l => l.some(has)))) lost.set(b, [...(lost.get(b) || []), w]); }
+  for (const [b, l] of lost) {
+    const noun = b.t === "w" && (b.part || isTime(b) || b.lex[0] === "#"), digit = b.lex[0] === "#" ? extra.find(w => /^\d+$/.test(w)) : /petit|grand/.test(l) && extra.find(w => /^(petit|grand)e?$/.test(w)), other = noun && !digit && extra.map(w => [w, NOUNS.get(stem(w))]).find(x => x[1] && x[1] !== b.lex), what = `${b.lex.replace("#", "")} = ${sense(b)}`;
+    if (digit) add(1, digit, sense(b), `${what}, pas ${digit}.`);
+    else if (other) add(1, other[0], l.map(show).join(" "), `${what}. « ${other[0]} », c'est ${other[1]}.`);
+    else if (noun && !extra.length) add(1, "", l.map(show).join(" "), `Oublié dans ta traduction : ${what}.`);
+    else add(0, "", l.map(show).join(" "), `${what}. ${extra.length ? `Tu as écrit « ${extra.join(" ")} » : si` : "Je ne le retrouve pas. Si"} ça veut dire la même chose, c'est juste.`);
+  }
+  if (loose.length) add(0, "", loose.map(show).join(", "), "Je ne retrouve pas ça dans ta traduction. Si tu l'as dit autrement, c'est bon.");
   return { v: verdict(notes), notes };
 }
 
-globalThis.JUGE = { ja, fr, trou, parse, cut, clean, blocks, compare };
+globalThis.JUGE = { NEAR, mots, ja, fr, trou, parse, cut, clean, blocks, compare };
 })();

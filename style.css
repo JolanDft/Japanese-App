@@ -197,7 +197,7 @@ button.point { min-height: 60px; padding: 10px 16px 10px 20px; border: 0; border
 .answer.ko { border-color: var(--bad); } .ko .inst b { color: var(--bad); } .inst:focus-visible { outline: none; }
 #out { scroll-margin-top: 0; } .mine { margin-bottom: 12px; font-size: 1.15rem; line-height: 1.5; overflow-wrap: anywhere; }
 .notes { margin-bottom: 18px; } .notes li { display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 12px 14px; border-radius: 14px; background: var(--soft); font-size: 1.1rem; font-weight: 600; } .notes li + li { margin-top: 8px; } .notes small { flex-basis: 100%; color: var(--text); font-weight: 400; }
-.claude { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; font-size: .92rem; text-underline-offset: 4px; }
+.lit li { display: grid; grid-template-columns: minmax(5.5em, 32%) 1fr; gap: 4px 14px; padding: 9px 0; border-top: 1px solid var(--line); align-items: baseline; } .lit li:first-child { border-top: 0; } .lit b { overflow-wrap: anywhere; } .lit small { line-height: 1.6; }
 .answer .fold { margin-top: 0; } .answer .fold > summary { font-size: .92rem; }
 
 /* Bilan */

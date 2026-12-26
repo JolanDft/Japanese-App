@@ -41,5 +41,13 @@ for (const b of BANK) { const q = ask(b, b.tags[0], "prod", true); if (!q.parts)
 /* Français */
 const Tf = (typed, start, v) => { const q = Q.find(q => q.fr.startsWith(start)), r = fr(typed, q); assert.equal(r.v, v, say(typed, q, r)); };
 Tf("Mon grand frère bosse aussi le dimanche", "Mon grand frère travaille aussi", "ok"); Tf("Mon grand frère a travaillé aussi le dimanche", "Mon grand frère travaille aussi", "no"); Tf("Il y a 3 pommes sur la table", "Il y a trois pommes", "ok");
-Tf("J'ai pas beaucoup dormi hier donc aujourd'hui j'ai très sommeil", "Je n'ai pas beaucoup dormi", "ok"); Tf("J'ai beaucoup dormi hier, alors j'ai très sommeil aujourd'hui", "Je n'ai pas beaucoup dormi", "no"); Tf("Il y a des pommes", "Il y a trois pommes", "?");
+Tf("J'ai pas beaucoup dormi hier donc aujourd'hui j'ai très sommeil", "Je n'ai pas beaucoup dormi", "ok"); Tf("J'ai beaucoup dormi hier, alors j'ai très sommeil aujourd'hui", "Je n'ai pas beaucoup dormi", "no"); Tf("Il y a des pommes", "Il y a trois pommes", "no");
+/* L'app tranche elle-même : autre sens connu = faux, quasi-synonyme ou ajout sans effet = juste, avec l'explication */
+const S = (jp, fr, tags) => ask({ jp, fr, tags: tags.split(" ") }, tags.split(" ")[0], "prod", false), V = (r, v, why) => { assert.equal(r.v, v, JSON.stringify(r)); if (why) assert(r.notes.some(n => n.why.includes(why)), JSON.stringify(r)); };
+const lib = S("昨日(きのう)、図書館(としょかん)[で]友達(ともだち)[に]会(あ)いました", "Hier, j'ai rencontré un ami à la bibliothèque.", "ni.qui de.lieu"), film = S("この映画(えいが)は面白(おもしろ)いです", "Ce film est intéressant.", "adj.conj"), bro = S("弟(おとうと)は三時間(さんじかん)英語(えいご)[を]勉強(べんきょう)した", "Mon petit frère a étudié l'anglais trois heures.", "wo.objet");
+V(ja("昨日、本屋で友達に会いました", lib), "no", "librairie"); V(ja("昨日、ショッセで友達に会いました", lib), "?", "ne connais pas ショッセ"); V(ja("昨日、図書館で私の友達に会いました", lib), "ok"); V(ja("その映画はとても面白いです", film), "ok"); V(ja("この映画は面白いだ", film), "no"); V(ja("弟は三時間英語を習った", bro), "ok", "apprendre"); V(ja("この映画を楽しいです", film), "no");
+V(fr("Hier j'ai vu un ami à la librairie", lib), "no", "本屋"); V(fr("J'ai rencontré un ami à la bibliothèque", lib), "no", "Oublié"); V(fr("Hier j'ai croisé une amie à la bibliothèque", lib), "ok"); V(fr("Ce film est drôle", film), "ok"); V(fr("Mon frère a bossé l'anglais 3 heures", bro), "ok"); V(fr("Mon petit frère a étudié l'anglais 4 heures", bro), "no", "pas 4"); V(fr("Mon grand frère a étudié l'anglais trois heures", bro), "no", "pas grand");
+/* Mot à mot : chaque morceau du modèle a un sens */
+const blank = Q.flatMap(q => JUGE.mots(q)).filter(m => !m.sens); assert(blank.length < Q.length * .02, blank.map(m => m.w).join(" ")); assert.equal(JUGE.mots(lib, "友達を会った")[0].role, "を : l'objet");
+for (const g of JUGE.NEAR) assert(g.length > 1, "mot absent du lexique dans NEAR : " + g);
 console.log(`OK : ${Q.length} phrases, ${doubt} doutes sur ${2 * Q.length} bonnes réponses ; particules fausses vues : ${count.no} sur ${total}`);

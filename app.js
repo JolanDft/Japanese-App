@@ -217,8 +217,8 @@ seen.addEventListener("resize", frame);
 view.addEventListener("focusin", e => { if (e.target.matches("#typed, .gap")) setTimeout(frame, 350); });
 view.addEventListener("focusout", () => setTimeout(frame, 50));
 
-/* Question toute prête pour Claude, quand l'app ne suffit pas */
-const askClaude = (q, mine) => `https://claude.ai/new?q=${encodeURIComponent(`J'apprends le japonais (grammaire N5). ${q.mode === "prod" ? `Je devais traduire en japonais (${q.reg}) : « ${q.fr} »\nRéponse modèle : ${kanji(q.jp)}` : `Je devais traduire en français : « ${kanji(q.jp)} »\nRéponse modèle : ${q.fr}`}\nMa réponse : ${mine}\nMa réponse est-elle juste ? Explique mes erreurs simplement, en français.`)}`;
+/* Mot à mot : ce que veut dire chaque morceau, sa forme et le rôle de la particule */
+const literal = l => `<ul class="lit sel">${l.map(x => `<li><b lang="ja">${esc(x.w)}</b><small>${[x.lex ? `${jp(esc(x.lex))}${x.sens ? ` = ${esc(x.sens)}` : ""}` : "mot que l'app ne connaît pas", x.forme && esc(x.forme), x.role && jp(esc(x.role))].filter(Boolean).join("<br>")}</small></li>`).join("")}</ul>`;
 function showAnswer(q, fields) {
   run.done = true; fields.forEach(f => { f.readOnly = true; f.blur(); });
   const typed = fields.some(f => f.value.trim()), skipped = run.test && q.mode === "prod" && !typed; // au test, une rédaction laissée vide est ratée
@@ -227,17 +227,18 @@ function showAnswer(q, fields) {
   if (q.kind === "trou" && typed) fields.forEach(f => f.classList.add(same(f.value, q.parts[f.dataset.i].ok) ? "yes" : "no"));
   const right = v === "ok", exact = q.kind !== "trad" || same(mine, q.ok);
   $("#q .go").remove(); $("#q .voc")?.removeAttribute("open");
+  const notes = l => l.length ? `<ul class="notes sel">${l.map(n => `<li>${n.bad ? `<span class="${n.hard > 0 ? "no" : ""}" ${q.mode === "prod" ? `lang="ja"` : ""}>${esc(n.bad)}</span>` : ""}${n.good ? `<span class="${n.hard < 1 && n.bad ? "" : n.bad || q.mode === "prod" ? "yes" : "lack"}" ${q.mode === "prod" ? `lang="ja"` : ""}>${esc(n.good)}</span>` : ""}<small>${jp(esc(n.why))}</small></li>`).join("")}</ul>` : "";
   const points = q.tags.map(t => POINTS[t] && t).filter(Boolean);
   const list = points.map(t => { const p = POINTS[t]; return `<details class="point ${p.f.g}"><summary><span><b>${jp(p.t)}</b><small>${jp(p.r || p.f.sens)}</small></span></summary><div class="body">${useCase(p.f.cas.find(c => c.k === p.k))}</div></details>`; }).join("");
   $("#out").innerHTML = `<div class="answer ${{ ok: "ok", no: "ko" }[v] || ""}">
       <p class="inst"><b>${{ ok: "Juste !", no: "Pas tout à fait", "?": "À vérifier" }[v] || "Réponse"}</b></p>
       ${typed && !right ? `<p class="mine sel"><small>Ta réponse</small><span ${q.mode === "prod" ? `lang="ja"` : ""}>${esc(mine)}</span></p>
-      <ul class="notes sel">${verdict.notes.map(n => `<li>${n.bad ? `<span class="no" lang="ja">${esc(n.bad)}</span>` : ""}${n.good ? `<span class="${n.bad || q.mode === "prod" ? "yes" : "lack"}" ${q.mode === "prod" ? `lang="ja"` : ""}>${esc(n.good)}</span>` : ""}<small>${jp(esc(n.why))}</small></li>`).join("")}</ul><small>Réponse modèle</small>` : ""}
+      ${notes(verdict.notes)}<small>Réponse modèle</small>` : ""}
       <p class="ask sel">${q.kind === "comp" ? esc(q.fr) : jp(q.jp)}</p>
-      ${right && !exact ? `<p class="hint">Tu l'as dit autrement que le modèle, et c'est juste aussi.</p>` : ""}
+      ${right && !exact ? `<p class="hint">Tu l'as dit autrement que le modèle, et c'est juste aussi.</p>${notes(verdict.notes)}` : ""}
       ${q.note ? `<p>${jp(q.note)}</p>` : ""}
       ${skipped ? `<p class="hint">Pas de réponse : comptée ratée.</p>` : ""}
-      ${typed && !right ? `<a class="claude" target="_blank" rel="noopener" href="${esc(askClaude(q, mine))}">Demander à Claude</a>` : ""}
+      <details class="fold" ${v === "?" ? "open" : ""}><summary>Mot à mot</summary>${q.mode === "prod" && typed && !right ? `<h3>Ta phrase</h3>${literal(JUGE.mots(q, mine))}<h3>Le modèle</h3>` : ""}${literal(JUGE.mots(q))}</details>
       ${typed ? `<details class="fold"><summary>Les notions de la phrase</summary><div class="panel">${list}</div></details>` : `<h3>Dans cette phrase</h3><div class="panel">${list}</div>`}</div>
     <div class="go judge">${right ? `<button type="button" class="main" data-ok="1">Suivant</button>` : v === "no" ? `<button type="button" data-ok="1">C'était juste</button><button type="button" class="main" data-ok="">Suivant</button>` : `<button type="button" class="bad" data-ok="">Raté</button><button type="button" class="good" data-ok="1">Juste</button>`}</div>`;
   const next = missed => { record(q, points, missed); run.log.push(missed); run.i++; if (run.test) save("test", run); showQuestion(); };
