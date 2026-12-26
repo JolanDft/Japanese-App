@@ -175,7 +175,7 @@ function showSetup() {
 }
 
 /* ───── Exercices : série ───── */
-const draw = n => series(run.points, n, cfg.prod, weight);
+const draw = n => { const l = series(run.points, n, cfg.prod, weight); save("mots", EXOS.vus); return l; };
 function start(list) {
   run = { points: run?.points || target(), endless: !list && !cfg.n, i: 0, log: [], xp: 0 };
   run.list = list || draw(cfg.n || 20); show();
@@ -283,9 +283,10 @@ const testPlan = () => JEU.plan({ ids: ALL, type: id => POINTS[id].f.g, score, s
 /* Test commencé aujourd'hui et mis en pause ; celui d'hier est abandonné */
 const paused = () => { const t = load("test", null); return t?.test === JEU.key() && !J.d[t.test]?.t ? t : null; };
 function startTest() {
+  EXOS.vus = load("mots", {}); // les mots les moins vus sortent en premier
   EXOS.seen.push(...load("vues", [])); // pas deux fois la même phrase à quelques jours d'écart
   run = paused();
-  if (!run) { const plan = testPlan(); run = { test: JEU.key(), points: plan.map(x => x.id), endless: false, i: 0, log: [], xp: 0, list: EXOS.exam(plan, weight) }; save("test", run); save("vues", [...load("vues", []), ...run.list.map(q => q.jp)].slice(-200)); }
+  if (!run) { const plan = testPlan(); run = { test: JEU.key(), points: plan.map(x => x.id), endless: false, i: 0, log: [], xp: 0, list: EXOS.exam(plan, weight) }; save("test", run); save("mots", EXOS.vus); save("vues", [...load("vues", []), ...run.list.map(q => q.jp)].slice(-200)); }
   go("exos");
 }
 /* Compté au jour où le test a commencé, même fini après minuit */

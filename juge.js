@@ -26,13 +26,13 @@ function addAdj(w, lex = w, gloss = "") {
   f(b + "くて", form("te")); f(b + "く", form("ku")); f(b + "くなくて", form("nakute"));
 }
 const addWord = (w, gloss = "", lex = w) => { GLOSS[lex] ??= gloss; put(DICT, w, { t: "w", lex }); };
-const GODAN = /(入\(はい\)|帰\(かえ\)|走\(はし\)|切\(き\)|知\(し\)|要\(い\))る$/, NOT_VERB = /^(近\(ちか\)く|すごく|まっすぐ)$/, NOT_ADJ = /^(お?見舞\(みま\)い|願\(ねが\)い|嫌\(きら\)い|きれい)$/;
+const GODAN = /(入\(はい\)|帰\(かえ\)|走\(はし\)|切\(き\)|知\(し\)|要\(い\)|滑\(すべ\))る$/, NOT_VERB = /^(近\(ちか\)く|すごく|まっすぐ|遠\(とお\)く|向\(む\)こう)$/, NOT_ADJ = /^(お?見舞\(みま\)い|願\(ねが\)い|お祝\(いわ\)い|匂\(にお\)い|お手洗\(てあら\)い|たいてい|嫌\(きら\)い|きれい)$/;
 for (const l of MOTS.trim().split("\n")) {
   const [forms, gloss] = l.split(" | "), w = forms.replace("!", "").split(",")[0];
   const g = /(する|来\(く\)る)$/.test(w) ? 3 : /る$/.test(w) && !GODAN.test(w) && /[いきぎしじちにびみりえけげせてでねべめれ]\)?る$/.test(w) ? 2 : 1;
-  if (/つける|かける|できる/.test(w) && !/\(/.test(w)) addVerb(w, 2, w, gloss);
+  if (/^(つける|かける|できる|あげる|くれる|いじめる)$/.test(w)) addVerb(w, 2, w, gloss); else if (/^(もらう|やる)$/.test(w)) addVerb(w, 1, w, gloss);
   else if (w === "かぶ") addVerb("かぶる", 1, "かぶる", gloss); else if (w === "はいて") addVerb("はく", 1, "はく", gloss); else if (w === "かかる") addVerb(w, 1, w, gloss);
-  else if (/[うくぐすつぬぶむる]$/.test(w) && /\)/.test(w) && !NOT_VERB.test(w)) { addVerb(w, g, w, gloss); if (/[^を]する$/.test(w)) addWord(w.slice(0, -2), gloss); }
+  else if (/[うくぐすつぬぶむる]$/.test(w) && /\)|する$/.test(w) && !NOT_VERB.test(w)) { addVerb(w, g, w, gloss); if (/[^を]する$/.test(w)) addWord(w.slice(0, -2), gloss); }
   else if (/い$/.test(w) && !NOT_ADJ.test(w)) addAdj(w, w, gloss);
   else { addWord(w, gloss); for (const x of forms.replace("!", "").split(",").slice(1)) addWord(x, gloss, w); }
 }
@@ -68,6 +68,7 @@ function cut(text, extra, fav, source) {
         let cost = tok.t === "p" ? 1.3 : tok.t === "c" ? 1.2 : tok.lit ? 2 : known ? 1 : fav ? 3 : 1.6;
         if (tok.t === "p" && (!prev || prev.t === "p" && !PAIRS.test(prev.k) || prev.t === "u")) cost += 1.5; // une particule suit un mot
         if (tok.t === "v" && tok.f.kind === "stem" && !/^(に|\|)/.test(s.slice(i + len))) cost += 3;
+        if (tok.t === "v" && tok.f.kind === "stem" && len === 1 && !/[一-龯]/.test(w)) cost += 1.5; // いえでにんぎょう : で n'est pas 出(で)
         if (tok.t !== "p" && !known && !/[一-龯]/.test(w) && len === 1) cost += 1.5;
         if (source && /\(/.test(tok.lex) && !/来/.test(tok.lex) && !tok.lit && !source.includes(tok.lex.match(RUN)[0])) cost += 2; // phrase modèle : la lecture écrite départage (通う / 通る)
         if (tok.lex === "はく" && prev?.k !== "を") cost += 3; // 人はいた : は + いた

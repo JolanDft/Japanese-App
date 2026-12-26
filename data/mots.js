@@ -140,7 +140,6 @@ globalThis.MOTS = `
 面接(めんせつ) | entretien (d'embauche)
 給料(きゅうりょう) | salaire
 残業(ざんぎょう)する | faire des heures supplémentaires
-経験(けいけん) | expérience
 経験(けいけん)する | vivre une expérience
 連絡(れんらく)する | contacter
 予約(よやく)する | réserver
@@ -500,7 +499,6 @@ globalThis.MOTS = `
 明(あか)るい | lumineux
 暗(くら)い | sombre
 多(おお)い | nombreux
-多(おお)くなる | augmenter
 近(ちか)い | proche
 近(ちか)く | près
 遠(とお)い | loin
@@ -646,4 +644,647 @@ globalThis.MOTS = `
 はいて | porter (chaussures, pantalon)
 かかる,かかり | prendre (du temps)
 できる,できま,できな,できた | pouvoir, savoir faire
+大(おお)きな | grand
+小(ちい)さな | petit
+池(いけ) | étang
+入口(いりぐち) | entrée
+出口(でぐち) | sortie
+色(いろ) | couleur
+色々(いろいろ) | divers, toutes sortes
+鉛筆(えんぴつ) | crayon
+大勢(おおぜい) | beaucoup de gens
+奥(おく)さん | épouse (d'un autre)
+お父(とう)さん | papa, père (d'un autre)
+お兄(にい)さん | grand frère (d'un autre)
+お姉(ねえ)さん | grande sœur (d'un autre)
+お手洗(てあら)い | cabinet de toilette
+男(おとこ)の子(こ) | garçon
+女(おんな)の子(こ) | petite fille
+同(おな)じ | même, pareil
+階段(かいだん) | escalier
+風(かぜ) | vent
+家庭(かてい) | foyer
+角(かど) | coin de rue
+花瓶(かびん) | vase
+体(からだ) | corps
+可愛(かわい)い | mignon
+黄色(きいろ) | jaune
+黄色(きいろ)い | jaune
+茶色(ちゃいろ) | marron
+北(きた) | nord
+南(みなみ) | sud
+東(ひがし) | est
+西(にし) | ouest
+牛肉(ぎゅうにく) | bœuf
+豚肉(ぶたにく) | porc
+鶏肉(とりにく) | poulet
+口(くち) | bouche
+耳(みみ) | oreille
+鼻(はな) | nez
+手(て) | main
+靴下(くつした) | chaussettes
+曇(くも)り | temps couvert
+曇(くも)る | se couvrir (ciel)
+結構(けっこう) | assez, plutôt
+交差点(こうさてん) | carrefour
+午前(ごぜん) | matinée
+今週(こんしゅう) | cette semaine
+先(さき) | avant, plus loin
+作文(さくぶん) | rédaction
+雑誌(ざっし) | magazine
+再来年(さらいねん) | dans deux ans
+再来月(さらいげつ) | dans deux mois
+再来週(さらいしゅう) | dans deux semaines
+塩(しお) | sel
+下(した) | dessous
+自分(じぶん) | soi-même
+醤油(しょうゆ) | sauce soja
+食堂(しょくどう) | cantine
+生徒(せいと) | élève
+石鹸(せっけん) | savon
+全部(ぜんぶ) | tout
+大使館(たいしかん) | ambassade
+建物(たてもの) | bâtiment
+多分(たぶん) | peut-être, sans doute
+段々(だんだん) | peu à peu
+茶碗(ちゃわん) | bol
+丁度(ちょうど) | pile, juste
+戸(と) | porte coulissante
+時々(ときどき) | parfois
+年(とし) | âge, année
+灰皿(はいざら) | cendrier
+葉書(はがき) | carte postale
+二十歳(はたち) | vingt ans
+話(はなし) | récit, discussion
+番号(ばんごう) | numéro
+半分(はんぶん) | moitié
+左(ひだり) | gauche
+病気(びょうき) | maladie
+封筒(ふうとう) | enveloppe
+文章(ぶんしょう) | texte
+辺(へん) | coin, environs
+本棚(ほんだな) | bibliothèque (meuble)
+毎月(まいつき) | tous les mois
+毎年(まいとし) | tous les ans
+毎晩(まいばん) | tous les soirs
+皆(みな)さん | tout le monde (poli)
+向(む)こう | là-bas, en face
+村(むら) | village
+門(もん) | portail
+問題(もんだい) | problème
+八百屋(やおや) | marchand de légumes
+夕方(ゆうがた) | fin d'après-midi
+夕飯(ゆうはん) | repas du soir
+洋服(ようふく) | habits
+横(よこ) | à côté
+留学生(りゅうがくせい) | étudiant étranger
+廊下(ろうか) | couloir
+熱(あつ)い | brûlant
+厚(あつ)い | épais
+薄(うす)い | peu épais, fade
+少(すく)ない | peu nombreux
+太(ふと)い | gros
+細(ほそ)い | mince
+丸(まる)い | rond
+弱(よわ)い | faible
+易(やさ)しい | facile
+温(ぬる)い | tiède
+要(い)る | être nécessaire
+生(う)まれる | naître
+押(お)す | pousser, appuyer
+引(ひ)く | tirer
+貸(か)す | prêter
+消(き)える | s'éteindre
+困(こま)る | être embêté
+咲(さ)く | fleurir
+差(さ)す | ouvrir (un parapluie)
+死(し)ぬ | mourir
+閉(し)まる | se fermer
+立(た)つ | être debout
+頼(たの)む | demander un service, commander
+違(ちが)う | être différent
+勤(つと)める | être employé
+飛(と)ぶ | voler (dans le ciel)
+鳴(な)く | crier (animal)
+無(な)くす | égarer
+無(な)くなる | disparaître, s'épuiser
+並(なら)ぶ | faire la queue
+並(なら)べる | aligner
+脱(ぬ)ぐ | enlever (habit)
+始(はじ)まる | commencer (tout seul)
+始(はじ)め | début
+終(お)わり | la fin
+貼(は)る | coller
+吹(ふ)く | souffler
+呼(よ)ぶ | appeler
+飴(あめ) | bonbon
+伯父(おじ)さん | oncle
+伯母(おば)さん | tante
+踏(ふ)む | marcher sur
+盗(ぬす)む | dérober
+鳴(な)る | sonner
+生(い)きる | être en vie
+苦(にが)い | amer
+沸(わ)く | bouillir
+沸(わ)かす | faire bouillir
+意見(いけん) | avis
+医学(いがく) | médecine
+折(お)る | casser, plier
+折(お)れる | se casser (branche, os)
+聞(き)こえる | s'entendre
+僕(ぼく) | je (masculin)
+必(かなら)ず | à coup sûr
+壊(こわ)す | abîmer
+怒(おこ)る | se fâcher
+叱(しか)る | gronder
+床屋(とこや) | coiffeur (hommes)
+止(や)む | s'arrêter (pluie)
+表(おもて) | face avant
+裏(うら) | envers, derrière
+大学生(だいがくせい) | étudiant de fac
+高校生(こうこうせい) | lycéen
+運転手(うんてんしゅ) | chauffeur
+予習(よしゅう)する | préparer un cours
+復習(ふくしゅう)する | réviser
+別(べつ) | autre, à part
+非常(ひじょう)に | extrêmement
+柔(やわ)らかい | tendre, moelleux
+固(かた)い | dur (matière)
+拾(ひろ)う | ramasser
+比(くら)べる | comparer
+郊外(こうがい) | banlieue
+売(う)り場(ば) | rayon (magasin)
+正月(しょうがつ) | Nouvel An
+規則(きそく) | règlement
+発音(はつおん) | prononciation
+焼(や)く | griller, cuire
+焼(や)ける | cuire (tout seul)
+屋上(おくじょう) | toit-terrasse
+失礼(しつれい) | impoli
+点(てん) | point (note)
+一生懸命(いっしょうけんめい) | de toutes ses forces
+機会(きかい) | occasion
+建(た)てる | construire
+大事(だいじ) | précieux
+贈(おく)り物(もの) | présent
+泥棒(どろぼう) | voleur
+注意(ちゅうい)する | faire attention
+過(す)ぎる | dépasser
+葉(は) | feuille
+必要(ひつよう) | nécessaire
+課長(かちょう) | chef de section
+人口(じんこう) | population
+絹(きぬ) | soie
+木綿(もめん) | coton
+深(ふか)い | profond
+浅(あさ)い | peu profond
+揺(ゆ)れる | trembler
+落(お)ちる | tomber
+落(お)とす | faire tomber
+悲(かな)しい | malheureux
+中学校(ちゅうがっこう) | collège
+小学校(しょうがっこう) | école primaire
+祈(いの)る | prier
+盛(さか)ん | très pratiqué, prospère
+起(お)こす | réveiller
+噛(か)む | mâcher, mordre
+赤(あか)ちゃん | bébé
+嘘(うそ) | mensonge
+親(おや) | parent
+西洋(せいよう) | Occident
+時代(じだい) | époque
+出席(しゅっせき)する | assister à
+迎(むか)える | accueillir
+捕(つか)まえる | attraper
+寄(よ)る | passer (chez, à)
+決(き)まる | être décidé
+決(き)める | décider
+逃(に)げる | s'enfuir
+畳(たたみ) | tatami
+丁寧(ていねい) | soigné, poli
+地理(ちり) | géographie
+怖(こわ)い | effrayant
+無理(むり) | impossible
+品物(しなもの) | article
+人形(にんぎょう) | poupée
+利用(りよう)する | se servir de
+飾(かざ)る | décorer
+恥(は)ずかしい | avoir honte
+用事(ようじ) | quelque chose à faire
+頑張(がんば)る | faire de son mieux
+投(な)げる | lancer
+故障(こしょう)する | être en panne
+力(ちから) | force
+気分(きぶん) | humeur
+気持(きも)ち | sentiment, sensation
+星(ほし) | étoile
+場合(ばあい) | cas
+足(た)りる | suffire
+足(た)す | ajouter
+林(はやし) | bois (petit)
+森(もり) | forêt
+倍(ばい) | double
+痩(や)せる | maigrir
+太(ふと)る | grossir
+線(せん) | ligne
+戦争(せんそう) | guerre
+寝坊(ねぼう)する | se lever trop tard
+光(ひか)る | briller
+光(ひかり) | lueur, rayon
+夫(おっと) | mari
+妻(つま) | ma femme (épouse)
+雲(くも) | nuage
+坂(さか) | pente
+飛行場(ひこうじょう) | aérodrome
+柔道(じゅうどう) | judo
+事務所(じむしょ) | bureau (local)
+客(きゃく) | invité, client
+美(うつく)しい | beau, magnifique
+適当(てきとう) | approprié
+素晴(すば)らしい | formidable, magnifique
+美術館(びじゅつかん) | musée d'art
+文法(ぶんぽう) | grammaire
+お礼(れい) | remerciement
+歯医者(はいしゃ) | dentiste
+熱心(ねっしん) | passionné, appliqué
+泣(な)く | pleurer
+治(なお)る | guérir
+水道(すいどう) | eau courante
+匂(にお)い | odeur
+変(へん) | bizarre
+辞典(じてん) | dictionnaire
+残(のこ)る | rester
+立(た)てる | dresser, établir
+原因(げんいん) | cause
+驚(おどろ)く | être surpris
+場所(ばしょ) | endroit
+漬(つ)ける | faire mariner
+増(ふ)える | augmenter
+選(えら)ぶ | choisir
+心(こころ) | cœur, esprit
+届(とど)ける | livrer
+挨拶(あいさつ)する | saluer
+確(たし)か | certain, si je me souviens bien
+食料品(しょくりょうひん) | produits alimentaires
+予定(よてい) | programme, ce qui est prévu
+乾(かわ)く | sécher
+石(いし) | pierre
+思(おも)い出(だ)す | se rappeler
+細(こま)かい | minutieux
+塗(ぬ)る | peindre, étaler
+ご主人(しゅじん) | mari (d'un autre)
+珍(めずら)しい | rare
+公務員(こうむいん) | fonctionnaire
+お嬢(じょう)さん | fille (d'un autre)
+用意(ようい)する | apprêter
+支度(したく)する | se préparer
+形(かたち) | forme
+消(け)しゴム | gomme
+海岸(かいがん) | bord de mer
+火(ひ) | feu
+味噌(みそ) | miso
+お祝(いわ)い | félicitations, fête
+乗(の)り物(もの) | moyen de transport
+案内(あんない)する | guider
+技術(ぎじゅつ) | technique
+小鳥(ことり) | petit oiseau
+招待(しょうたい)する | inviter
+鏡(かがみ) | miroir
+法律(ほうりつ) | droit, loi
+進(すす)む | avancer
+楽(たの)しむ | profiter de
+楽(たの)しみ | plaisir, avoir hâte
+貿易(ぼうえき) | commerce extérieur
+反対(はんたい)する | s'opposer
+反対(はんたい) | contraire
+今夜(こんや) | cette nuit
+空気(くうき) | air
+交通(こうつう) | transports
+喜(よろこ)ぶ | se réjouir
+急行(きゅうこう) | train express
+特急(とっきゅう) | train rapide
+皆(みな) | tous
+味(あじ) | goût
+手袋(てぶくろ) | gants
+校長(こうちょう) | directeur d'école
+踊(おど)り | danse
+興味(きょうみ) | intérêt
+冷房(れいぼう) | climatisation
+暖房(だんぼう) | chauffage
+都合(つごう) | disponibilité
+遠慮(えんりょ)する | se gêner
+亡(な)くなる | décéder
+科学(かがく) | science
+港(みなと) | port
+入学(にゅうがく)する | entrer à l'école
+卒業(そつぎょう)する | être diplômé
+写(うつ)す | recopier
+火事(かじ) | incendie
+教会(きょうかい) | église
+彼(かれ)ら | eux
+男性(だんせい) | homme
+女性(じょせい) | femme
+理由(りゆう) | raison
+生産(せいさん)する | produire
+暮(く)れる | tomber (jour)
+釣(つ)る | pêcher
+打(う)つ | frapper
+謝(あやま)る | s'excuser
+昼間(ひるま) | journée
+教育(きょういく) | éducation
+米(こめ) | riz (cru)
+邪魔(じゃま) | gênant, qui encombre
+国際(こくさい) | international
+隅(すみ) | recoin
+夢(ゆめ) | rêve
+周(まわ)り | alentours
+血(ち) | sang
+毛(け) | poil
+例(たと)えば | par exemple
+中々(なかなか) | pas facilement (+ négatif)
+随分(ずいぶん) | sacrément
+押(お)し入(い)れ | placard japonais
+変(か)える | changer (qqch)
+変(か)わる | changer (tout seul)
+講堂(こうどう) | grande salle
+特(とく)に | surtout
+計画(けいかく) | projet
+計画(けいかく)する | planifier
+通(とお)り | rue
+下着(したぎ) | sous-vêtements
+経済(けいざい) | économie
+是非(ぜひ) | absolument, volontiers
+以外(いがい) | sauf
+以内(いない) | en moins de
+以上(いじょう) | au moins, plus de
+以下(いか) | au plus, moins de
+済(す)む | être terminé
+市(し) | ville (administrative)
+引(ひ)き出(だ)し | tiroir
+遊(あそ)び | jeu
+見(み)える | se voir
+十分(じゅうぶん) | suffisant
+遠(とお)く | au loin
+大体(だいたい) | à peu près
+正(ただ)しい | exact
+輸入(ゆにゅう)する | importer
+輸出(ゆしゅつ)する | exporter
+産業(さんぎょう) | industrie
+工業(こうぎょう) | industrie lourde
+伝(つた)える | transmettre
+お金持(かねも)ち | riche
+島(しま) | île
+道具(どうぐ) | outil
+滑(すべ)る | glisser
+帰(かえ)り | retour
+具合(ぐあい) | état (santé, machine)
+駐車場(ちゅうしゃじょう) | parking
+危険(きけん) | danger
+間(あいだ) | entre (この間 : l'autre jour)
+枝(えだ) | branche
+専門(せんもん) | spécialité
+騒(さわ)ぐ | faire du bruit
+尋(たず)ねる | se renseigner
+訪(たず)ねる | rendre visite
+放送(ほうそう)する | diffuser
+政治(せいじ) | politique
+市民(しみん) | citoyen
+指輪(ゆびわ) | bague
+指(ゆび) | doigt
+田舎(いなか) | campagne
+見(み)つける | trouver
+見(み)つかる | être retrouvé
+講義(こうぎ) | cours magistral
+昼休(ひるやす)み | pause de midi
+忘(わす)れ物(もの) | objet oublié
+下(お)りる | descendre
+腕(うで) | bras
+似(に)る | ressembler
+留守(るす) | absent de chez soi
+割合(わりあい) | proportion
+普通(ふつう) | normal, d'habitude
+お子(こ)さん | enfant (d'un autre)
+会場(かいじょう) | salle (d'événement)
+笑(わら)う | rire
+運(はこ)ぶ | transporter
+文学(ぶんがく) | littérature
+下(さ)がる | baisser (tout seul)
+下(さ)げる | baisser (qqch)
+上(あ)がる | monter (tout seul)
+上(あ)げる | lever (qqch)
+褒(ほ)める | féliciter
+最(もっと)も | le plus (écrit)
+合(あ)う | aller bien avec
+最後(さいご) | dernier
+値段(ねだん) | prix
+退院(たいいん)する | sortir de l'hôpital
+展覧会(てんらんかい) | exposition
+久(ひさ)しぶり | ça faisait longtemps
+汽車(きしゃ) | train à vapeur
+注射(ちゅうしゃ) | piqûre
+安心(あんしん)する | être rassuré
+集(あつ)める | collectionner, réunir
+集(あつ)まる | se réunir
+続(つづ)く | durer, continuer (tout seul)
+続(つづ)ける | poursuivre
+先輩(せんぱい) | aîné (école, travail)
+世話(せわ) | soin (s'occuper de)
+近所(きんじょ) | voisinage
+文化(ぶんか) | culture
+習慣(しゅうかん) | coutume
+冷(ひ)える | refroidir
+点(つ)く | s'allumer
+格好(かっこう) | tenue, allure
+出発(しゅっぱつ)する | partir
+割(わ)れる | se briser
+背中(せなか) | dos
+新聞社(しんぶんしゃ) | journal (entreprise)
+回(まわ)る | faire le tour, tourner sur soi
+回(まわ)す | faire tourner
+倒(たお)れる | s'écrouler
+向(む)かう | se diriger vers
+自由(じゆう) | librement
+仕方(しかた) | façon de faire
+首(くび) | cou
+代(か)わり | à la place
+失敗(しっぱい)する | échouer
+移(うつ)る | changer d'endroit
+研究室(けんきゅうしつ) | laboratoire
+紹介(しょうかい)する | présenter
+船(ふね) | bateau
+動(うご)く | bouger, fonctionner
+虫(むし) | insecte
+植(う)える | planter
+両方(りょうほう) | les deux
+汚(よご)れる | se salir
+濡(ぬ)れる | se mouiller
+砂(すな) | sable
+警察(けいさつ) | police
+取(と)り替(か)える | échanger, remplacer
+特別(とくべつ) | spécial
+真(ま)ん中(なか) | au milieu
+戻(もど)る | revenir
+草(くさ) | herbe
+途中(とちゅう) | en chemin
+別(わか)れる | se séparer
+見物(けんぶつ)する | visiter
+眠(ねむ)る | s'endormir
+翻訳(ほんやく)する | traduire
+お陰(かげ) | grâce à
+娘(むすめ) | ma fille
+お湯(ゆ) | eau chaude
+競争(きょうそう)する | faire la course
+湖(みずうみ) | lac
+糸(いと) | fil
+関係(かんけい) | relation
+棚(たな) | étagère
+神社(じんじゃ) | sanctuaire
+大分(だいぶ) | nettement
+社会(しゃかい) | société
+電灯(でんとう) | lampe
+作家(さっか) | écrivain
+真面目(まじめ) | sérieux
+楽(らく) | confortable, sans effort
+一杯(いっぱい) | un verre, plein
+テーブル | table
+カップ | tasse
+コップ | verre
+スプーン | cuillère
+ストーブ | poêle, chauffage
+カレンダー | calendrier
+セーター | pull
+テスト | contrôle
+テープ | ruban adhésif
+ニュース | infos
+ネクタイ | cravate
+ノート | cahier
+バター | beurre
+ハンカチ | mouchoir
+フィルム | pellicule
+ページ | page
+ベッド | lit
+ペット | animal de compagnie
+ボールペン | stylo-bille
+ペン | stylo
+ポケット | poche
+ポスト | boîte aux lettres
+ボタン | bouton
+キロ | kilo, kilomètre
+グラム | gramme
+メートル | mètre
+ゼロ | zéro
+ラジオ | radio
+ワイシャツ | chemise (de costume)
+スーツケース | valise
+スーツ | costume
+コピーする,コピーし,コピー | photocopier
+ガソリンスタンド | station-service
+ガソリン | essence
+ステレオ | chaîne hi-fi
+テキスト | manuel
+オートバイ | moto
+アフリカ | Afrique
+アジア | Asie
+ガラス | verre (matière)
+ガス | gaz
+エスカレーター | escalator
+パート | temps partiel
+サンドイッチ | sandwich
+ぶどう | raisin
+パパ | papa
+ベル | sonnette
+スクリーン | écran (cinéma)
+ステーキ | steak
+アナウンサー | présentateur
+ジャム | confiture
+チェックする,チェックし | vérifier
+おつり | monnaie rendue
+おもちゃ | jouet
+サンダル | sandales
+びっくりする,びっくりし | être étonné
+けんかする,けんかし | se disputer
+レジ | caisse
+ハンバーグ | steak haché
+ファックス | fax
+カーテン | rideau
+アクセサリー | bijou
+ひげ | barbe
+コンサート | concert
+コンピューター | gros ordinateur
+すり | pickpocket
+アルコール | alcool
+ソフト | logiciel
+まずい,まずく,まずか | mauvais (au goût)
+うまい,うまく,うまか | délicieux, habile
+おかしい,おかしく,おかしか | étrange, drôle
+ひどい,ひどく,ひどか | affreux
+あげる,あげた,あげま,あげて,あげな | offrir (à quelqu'un)
+もらう,もらっ,もらい,もらわ | recevoir
+くれる,くれた,くれま,くれて,くれな | donner (à moi)
+いじめる,いじめ | embêter, harceler
+やる,やって,やった,やり,やらな | faire (familier)
+りっぱ | imposant, admirable
+だめ | interdit, pas bon
+ごちそう | festin
+しかし | cependant
+そして | puis, et
+それから | ensuite
+それに | en plus
+それで | du coup
+だから | c'est pourquoi
+すると | alors, là-dessus
+または | ou bien
+もしもし | allô
+もし | si jamais
+どうぞ | je vous en prie
+どうも | merci bien
+たいてい | la plupart du temps
+とうとう | finalement
+やっと | enfin
+しっかり | fermement, bien
+やっぱり | comme je pensais
+ほとんど | presque tout
+ちっとも | pas le moins du monde
+できるだけ | autant que possible
+なるべく | si possible
+さっき | tout à l'heure
+どんどん | de plus en plus
+もちろん | bien sûr
+すっかり | complètement
+はっきり | clairement
+しばらく | un moment
+きっと | sûrement
+まず | d'abord
+なるほど | je vois
+もうすぐ | très bientôt
+これから | à partir de maintenant
+たまに | de temps en temps
+平和(へいわ) | paix
+階(かい) | étage
+タオル | serviette (de toilette)
+ホーム | quai
+ママ | maman
+ボール | ballon, balle
+玄関(げんかん) | entrée (de maison)
+壁(かべ) | mur
+割(わ)る | casser (verre)
+黒(くろ) | noir
+白(しろ) | blanc
+佐藤(さとう)さん | Satō
+残(のこ)す | laisser (un reste)
+生産(せいさん) | production
+返事(へんじ) | réponse (à un message)
+頃(ごろ) | période (この頃 : ces temps-ci)
+行(おこな)う | avoir lieu, organiser
+決(けっ)して | en aucun cas
+役(やく)に立(た)つ | être utile
+赤(あか)ん坊(ぼう) | nourrisson
+おじいさん | vieil homme, grand-père
+おばあさん | vieille dame, grand-mère
+おまわりさん | agent de police
+おととし | il y a deux ans
+ゆうべ | hier soir
+気(き) | esprit, attention
+クラスメート | camarade de classe
+店長(てんちょう) | gérant
 `;
